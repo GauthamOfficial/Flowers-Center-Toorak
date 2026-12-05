@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { BuildingStorefront } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Text, Textarea } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -175,5 +176,5 @@ const FloristSettings = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Site settings" })
+export const config = defineRouteConfig({ label: "Site settings", icon: BuildingStorefront })
 export default FloristSettings

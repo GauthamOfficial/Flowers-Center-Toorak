@@ -17,7 +17,7 @@ export default async function PreviewPrice({ price }: { price: VariantPrice }) {
         </Text>
       )}
       <Text
-        className={clx("text-ui-fg-muted", {
+        className={clx("florist-card-price", {
           "text-ui-fg-interactive": price.price_type === "sale",
         })}
         data-testid="price"

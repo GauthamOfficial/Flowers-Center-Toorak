@@ -21,7 +21,7 @@ const Register = ({ setCurrentView }: Props) => {
       className="max-w-sm flex flex-col items-center"
       data-testid="register-page"
     >
-      <h1 className="text-large-semi uppercase mb-6">
+      <h1 className="florist-heading !text-[2.6rem] mb-4">
         Create an account
       </h1>
       <p className="text-center text-base-regular text-ui-fg-base mb-4">

@@ -37,11 +37,11 @@ export default async function ProductPreview({
           size="full"
           isFeatured={isFeatured}
         />
-        <div className="flex txt-compact-medium mt-4 justify-between">
-          <Text className="text-ui-fg-subtle" data-testid="product-title">
+        <div className="mt-5 flex flex-col gap-1.5">
+          <Text className="florist-card-title" data-testid="product-title">
             {product.title}
           </Text>
-          <div className="flex items-center gap-x-2">
+          <div className="flex items-center gap-x-2 florist-card-price">
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
           </div>
         </div>

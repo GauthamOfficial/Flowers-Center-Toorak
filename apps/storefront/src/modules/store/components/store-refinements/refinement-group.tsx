@@ -21,7 +21,7 @@ const RefinementGroup = ({ attribute, title }: RefinementGroupProps) => {
 
   return (
     <div className="flex flex-col gap-y-3">
-      <span className="txt-compact-small-plus text-ui-fg-subtle">
+      <span className="florist-filter-heading">
         {title}
       </span>
       <ul className="flex flex-col gap-y-2 pr-6">

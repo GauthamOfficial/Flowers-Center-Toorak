@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { Calendar } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Label, Text } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -252,5 +253,5 @@ const FloristCalendar = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Florist calendar" })
+export const config = defineRouteConfig({ label: "Florist calendar", icon: Calendar })
 export default FloristCalendar

@@ -75,8 +75,8 @@ export const ContentBlocks = ({ blocks, countryCode }: { blocks: ContentBlock[];
                       <Image src={tile.image.url} alt={tile.image.alt} fill sizes="(min-width: 1024px) 24vw, 48vw"
                         className="object-cover transition-transform duration-300 group-hover:scale-105" />
                     </div>
-                    <p className="mt-3 font-medium">{tile.title}</p>
-                    <p className="text-sm underline underline-offset-4">{tile.link.label}</p>
+                    <p className="mt-4 florist-card-title">{tile.title}</p>
+                    <p className="mt-1 text-[0.72rem] uppercase tracking-[0.18em] text-[var(--florist-muted)]">{tile.link.label}</p>
                   </LocalizedClientLink>
                 </li>
               ))}
@@ -89,14 +89,14 @@ export const ContentBlocks = ({ blocks, countryCode }: { blocks: ContentBlock[];
             <SectionHeading title={block.title} />
             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {block.cards.map((card, cardIndex) => (
-                <li key={cardIndex} className="flex flex-col border border-[var(--florist-border)]">
+                <li key={cardIndex} className="flex flex-col border border-[var(--florist-border)] bg-[var(--florist-porcelain)]">
                   {card.image && (
                     <div className="relative aspect-[3/2] bg-[var(--florist-sand)]">
                       <Image src={card.image.url} alt={card.image.alt} fill sizes="(min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw" className="object-cover" />
                     </div>
                   )}
                   <div className="flex flex-1 flex-col gap-3 p-5">
-                    <h3 className="text-lg font-medium">{card.title}</h3>
+                    <h3 className="florist-title">{card.title}</h3>
                     <p className="flex-1 whitespace-pre-line">{card.body}</p>
                     {card.link && <LocalizedClientLink href={card.link.path} className="underline underline-offset-4">{card.link.label}</LocalizedClientLink>}
                   </div>

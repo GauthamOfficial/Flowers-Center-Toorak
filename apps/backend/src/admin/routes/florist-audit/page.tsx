@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { DocumentText } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -83,5 +84,5 @@ const FloristAudit = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Florist audit log" })
+export const config = defineRouteConfig({ label: "Florist audit log", icon: DocumentText })
 export default FloristAudit

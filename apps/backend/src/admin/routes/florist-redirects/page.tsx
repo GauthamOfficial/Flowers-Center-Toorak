@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { ArrowPath } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Text } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -67,5 +68,5 @@ const FloristRedirects = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Florist redirects" })
+export const config = defineRouteConfig({ label: "Florist redirects", icon: ArrowPath })
 export default FloristRedirects

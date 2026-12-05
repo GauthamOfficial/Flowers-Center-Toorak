@@ -208,8 +208,8 @@ export default function ProductActions({
           <ProductPrice product={product} variant={selectedVariant} />
 
           {!giftOnly && giftChoices.length > 0 && (
-            <fieldset className="space-y-2 border-t border-ui-border-base pb-2 pt-3" disabled={isAdding || !inStock}>
-              <legend className="px-1 text-sm font-semibold">Add a gift</legend>
+            <fieldset className="mt-4 space-y-2 border-t border-ui-border-base pb-2 pt-4" disabled={isAdding || !inStock}>
+              <legend className="florist-footer-heading !text-[var(--florist-muted)] px-1">Add a gift</legend>
               {giftChoices.map((gift) => (
                 <label key={gift.variantId} className="flex min-h-10 items-center gap-3 text-sm">
                   <input type="checkbox" name="gift_variant_id" value={gift.variantId}
@@ -246,7 +246,7 @@ export default function ProductActions({
               !isValidVariant
             }
             variant="primary"
-            className="w-full h-10"
+            className="w-full h-12"
             isLoading={isAdding}
             data-testid="add-product-button"
           >
