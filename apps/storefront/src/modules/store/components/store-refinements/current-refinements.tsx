@@ -7,6 +7,7 @@ import { indexedCurrency, priceAttribute } from "@lib/search-client"
 import { convertToLocale } from "@lib/util/money"
 import {
   CATEGORY_ATTRIBUTE,
+  IN_STOCK_ATTRIBUTE,
   LABELS_ATTRIBUTE,
   OPTION_VALUES_ATTRIBUTE,
 } from "./attributes"
@@ -35,6 +36,10 @@ function refinementLabel(refinement: Refinement, currencyCode: string) {
 
   if (attribute === priceAttribute("on_sale", currencyCode)) {
     return "On sale"
+  }
+
+  if (attribute === IN_STOCK_ATTRIBUTE) {
+    return "In stock"
   }
 
   if (attribute === priceAttribute("min_price", currencyCode)) {

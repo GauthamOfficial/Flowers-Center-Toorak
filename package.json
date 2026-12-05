@@ -10,8 +10,9 @@
     "build": "pnpm -r build",
     "start": "turbo start",
     "lint": "turbo lint",
+    "typecheck": "pnpm -r typecheck",
     "test": "turbo test",
-    "backend:seed": "turbo seed --filter=@flowers-center-toorak/backend",
+    "backend:seed": "pnpm --filter @flowers-center-toorak/backend run seed",
     "backend:dev": "turbo dev --filter=@flowers-center-toorak/backend",
     "storefront:dev": "turbo dev --filter=@flowers-center-toorak/storefront"
   },

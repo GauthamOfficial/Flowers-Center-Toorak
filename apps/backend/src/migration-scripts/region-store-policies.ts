@@ -4,12 +4,17 @@ import { updateRegionsWorkflow } from "@medusajs/medusa/core-flows";
 import { DEFAULT_REGION_STORE_POLICIES } from "../lib/region-store-policies";
 
 export default async function regionStorePolicies({ container }: { container: MedusaContainer }) {
+  if (process.env.NODE_ENV === "production" || process.env.SEED_LEGACY_EU_DEMO !== "true") {
+    return
+  }
+
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
 
   const { data: regions } = await query.graph({
     entity: "region",
     fields: ["id", "name", "metadata"],
+    filters: { name: "Europe", currency_code: "eur" },
   });
 
   for (const region of regions) {

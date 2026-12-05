@@ -3,11 +3,13 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { getAuthHeaders, getCacheOptions } from "./cookies"
+import { getFloristOrderHeaders } from "./florist-grant"
 import { HttpTypes } from "@medusajs/types"
 
-export const retrieveOrder = async (id: string) => {
+export const retrieveOrder = async (id: string, confirmation = false) => {
   const headers = {
     ...(await getAuthHeaders()),
+    ...(confirmation && await getFloristOrderHeaders(id)),
   }
 
   const next = {
@@ -15,7 +17,7 @@ export const retrieveOrder = async (id: string) => {
   }
 
   return sdk.client
-    .fetch<HttpTypes.StoreOrderResponse>(`/store/orders/${id}`, {
+    .fetch<HttpTypes.StoreOrderResponse>(`/store/orders/${encodeURIComponent(id)}`, {
       method: "GET",
       query: {
         fields:
@@ -23,7 +25,7 @@ export const retrieveOrder = async (id: string) => {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ order }) => order)
     .catch((err) => medusaError(err))
@@ -54,7 +56,7 @@ export const listOrders = async (
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ orders }) => orders)
     .catch((err) => medusaError(err))

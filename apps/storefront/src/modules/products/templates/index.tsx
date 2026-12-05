@@ -1,4 +1,4 @@
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 
 import VariantImageGallery from "@modules/products/components/image-gallery/variant-image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
@@ -8,21 +8,24 @@ import ProductInfo from "@modules/products/templates/product-info"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
 import { notFound } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
+import type { StoreProductWithFloristProfile } from "@lib/data/products"
+import { listGiftChoices } from "@lib/data/florist-gifts"
 
 type ProductTemplateProps = {
-  product: HttpTypes.StoreProduct
+  product: StoreProductWithFloristProfile
   region: HttpTypes.StoreRegion
   countryCode: string
 }
 
-const ProductTemplate: React.FC<ProductTemplateProps> = ({
+const ProductTemplate = async ({
   product,
   region,
   countryCode,
-}) => {
+}: ProductTemplateProps) => {
   if (!product || !product.id) {
     return notFound()
   }
+  const gifts = await listGiftChoices(product.id, countryCode)
 
   return (
     <>
@@ -38,7 +41,8 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <VariantImageGallery product={product} />
         </div>
         <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
-          <ProductActions product={product} region={region} />
+          <ProductActions product={product} region={region} giftChoices={gifts}
+            giftOnly={product.florist_product_profile?.gift_only === true} />
         </div>
       </div>
       <div

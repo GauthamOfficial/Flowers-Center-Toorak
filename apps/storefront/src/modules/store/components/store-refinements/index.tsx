@@ -9,6 +9,7 @@ import {
   getSortOptions,
 } from "./attributes"
 import CurrentRefinements from "./current-refinements"
+import InStockToggle from "./in-stock-toggle"
 import OnSaleToggle from "./on-sale-toggle"
 import OptionRefinements from "./option-refinements"
 import PriceRange from "./price-range"
@@ -36,7 +37,14 @@ const StoreRefinements = ({ currencyCode }: { currencyCode: string }) => {
       <CurrentRefinements currencyCode={currencyCode} />
       <OptionRefinements />
       <PriceRange currencyCode={currencyCode} />
-      <OnSaleToggle currencyCode={currencyCode} />
+      <div className="flex flex-col gap-3">
+        <InStockToggle />
+        <OnSaleToggle currencyCode={currencyCode} />
+      </div>
+      <RefinementGroup attribute="flower_types" title="Flower type" />
+      <RefinementGroup attribute="occasions" title="Occasion" />
+      <RefinementGroup attribute="colours" title="Colour" />
+      <RefinementGroup attribute="curated_groups" title="Featured collections" />
       <RefinementGroup attribute={CATEGORY_ATTRIBUTE} title="Category" />
       <RefinementGroup attribute={LABELS_ATTRIBUTE} title="Labels" />
     </div>

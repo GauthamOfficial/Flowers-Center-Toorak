@@ -18,6 +18,7 @@ const PICKUP_OPTION_OFF = "__PICKUP_OFF"
 type ShippingProps = {
   cart: HttpTypes.StoreCart
   availableShippingMethods: HttpTypes.StoreCartShippingOption[] | null
+  appointmentRequired?: boolean
 }
 
 function formatAddress(address: HttpTypes.StoreCartAddress) {
@@ -49,6 +50,7 @@ function formatAddress(address: HttpTypes.StoreCartAddress) {
 const Shipping: React.FC<ShippingProps> = ({
   cart,
   availableShippingMethods,
+  appointmentRequired,
 }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(true)
@@ -77,14 +79,16 @@ const Shipping: React.FC<ShippingProps> = ({
     (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type === "pickup"
   )
 
-  const hasPickupOptions = !!_pickupMethods?.length
+  const hasPickupOptions = !appointmentRequired && !!_pickupMethods?.length
+  const quotedAfterDate = (option: HttpTypes.StoreCartShippingOption) =>
+    appointmentRequired && option.price_type === "calculated" && option.provider_id === "florist_rate"
 
   useEffect(() => {
     setIsLoadingPrices(true)
 
     if (_shippingMethods?.length) {
       const promises = _shippingMethods
-        .filter((sm) => sm.price_type === "calculated")
+        .filter((sm) => sm.price_type === "calculated" && !quotedAfterDate(sm))
         .map((sm) => calculatePriceForShippingOption(sm.id, cart.id))
 
       if (promises.length) {
@@ -110,11 +114,16 @@ const Shipping: React.FC<ShippingProps> = ({
   }, [availableShippingMethods])
 
   const handleEdit = () => {
-    router.push(pathname + "?step=delivery", { scroll: false })
+    const step = appointmentRequired && cart.metadata?.florist_fulfillment === "pickup" ? "address" : "delivery"
+    router.push(`${pathname}?step=${step}`, { scroll: false })
   }
 
   const handleSubmit = () => {
-    router.push(pathname + "?step=payment", { scroll: false })
+    if (!shippingMethodId) return
+    const next = appointmentRequired
+      ? new URLSearchParams({ step: "appointment", shipping_option: shippingMethodId })
+      : new URLSearchParams({ step: "payment" })
+    router.push(`${pathname}?${next}`, { scroll: false })
   }
 
   const handleSetShippingMethod = async (
@@ -129,12 +138,13 @@ const Shipping: React.FC<ShippingProps> = ({
       setShowPickupOptions(PICKUP_OPTION_OFF)
     }
 
-    let currentId: string | null = null
+    const currentId = shippingMethodId
+    setShippingMethodId(id)
+    const option = availableShippingMethods?.find((method) => method.id === id)
+    if (option && quotedAfterDate(option)) {
+      return
+    }
     setIsLoading(true)
-    setShippingMethodId((prev) => {
-      currentId = prev
-      return id
-    })
 
     await setShippingMethod({ cartId: cart.id, shippingMethodId: id })
       .catch((err) => {
@@ -244,7 +254,9 @@ const Shipping: React.FC<ShippingProps> = ({
                   }}
                 >
                   {_shippingMethods?.map((option) => {
+                    const deferred = quotedAfterDate(option)
                     const isDisabled =
+                      !deferred &&
                       option.price_type === "calculated" &&
                       !isLoadingPrices &&
                       typeof calculatedPricesMap[option.id] !== "number"
@@ -279,7 +291,9 @@ const Shipping: React.FC<ShippingProps> = ({
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
                             })
-                          ) : calculatedPricesMap[option.id] ? (
+                          ) : deferred ? (
+                            "Shown after date selection"
+                          ) : typeof calculatedPricesMap[option.id] === "number" ? (
                             convertToLocale({
                               amount: calculatedPricesMap[option.id],
                               currency_code: cart?.currency_code,
@@ -298,7 +312,7 @@ const Shipping: React.FC<ShippingProps> = ({
             </div>
           </div>
 
-          {showPickupOptions === PICKUP_OPTION_ON && (
+          {hasPickupOptions && showPickupOptions === PICKUP_OPTION_ON && (
             <div className="grid">
               <div className="flex flex-col">
                 <span className="font-medium txt-medium text-ui-fg-base">
@@ -352,7 +366,7 @@ const Shipping: React.FC<ShippingProps> = ({
                             </div>
                           </div>
                           <span className="justify-self-end text-ui-fg-base">
-                            {convertToLocale({
+                            {quotedAfterDate(option) ? "Shown after date selection" : convertToLocale({
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
                             })}
@@ -376,10 +390,10 @@ const Shipping: React.FC<ShippingProps> = ({
               className="mt"
               onClick={handleSubmit}
               isLoading={isLoading}
-              disabled={!cart.shipping_methods?.[0]}
+              disabled={isLoading || !shippingMethodId || (!appointmentRequired && !cart.shipping_methods?.[0])}
               data-testid="submit-delivery-option-button"
             >
-              Continue to payment
+              {appointmentRequired ? "Choose date and time" : "Continue to payment"}
             </Button>
           </div>
         </>

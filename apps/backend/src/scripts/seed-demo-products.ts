@@ -82,6 +82,10 @@ const IMAGES = [
 type SharedOption = { id: string; title: string; values: string[] }
 
 export default async function seedDemoProducts({ container }: ExecArgs) {
+  if (process.env.NODE_ENV === "production" || process.env.SEED_LEGACY_EU_DEMO !== "true") {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Legacy demo products require SEED_LEGACY_EU_DEMO=true in a development database.")
+  }
+
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const random = makeRandom(20260831)

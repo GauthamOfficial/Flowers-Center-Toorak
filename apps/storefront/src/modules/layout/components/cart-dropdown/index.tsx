@@ -8,6 +8,7 @@ import {
 } from "@headlessui/react"
 import { retrieveCart } from "@lib/data/cart"
 import { CART_UPDATED_EVENT } from "@lib/util/cart-events"
+import { giftRole } from "@lib/util/florist-gift-line"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
@@ -175,6 +176,7 @@ const CartDropdown = ({
                                   data-testid="cart-item-variant"
                                   data-value={item.variant}
                                 />
+                                {giftRole(item.metadata) === "gift" && <span className="text-xs">Gift add-on</span>}
                                 <span
                                   data-testid="cart-item-quantity"
                                   data-value={item.quantity}
@@ -194,6 +196,7 @@ const CartDropdown = ({
                           <DeleteButton
                             id={item.id}
                             className="mt-1"
+                            label={giftRole(item.metadata) === "bouquet" ? "Remove bouquet and linked gifts" : "Remove item"}
                             data-testid="cart-item-remove-button"
                           >
                             Remove

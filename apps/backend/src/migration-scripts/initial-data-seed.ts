@@ -29,6 +29,10 @@ export default async function initial_data_seed({
 }: {
   container: MedusaContainer;
 }) {
+  if (process.env.NODE_ENV === "production" || process.env.SEED_LEGACY_EU_DEMO !== "true") {
+    return
+  }
+
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const link = container.resolve(ContainerRegistrationKeys.LINK);
   const query = container.resolve(ContainerRegistrationKeys.QUERY);

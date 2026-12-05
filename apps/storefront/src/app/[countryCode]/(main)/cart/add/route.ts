@@ -1,5 +1,7 @@
 import { sdk } from "@lib/config"
+import { addToCart } from "@lib/data/cart"
 import { getCartId } from "@lib/data/cookies"
+import { setFloristCartGrant } from "@lib/data/florist-grant"
 import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
 import { activateCart, MAX_LINE_ITEM_QUANTITY } from "@lib/util/server-cart"
@@ -78,6 +80,16 @@ export async function POST(
     return new NextResponse("Select a valid product variant", { status: 400 })
   }
 
+  const giftVariantIds = form.getAll("gift_variant_id").filter((value): value is string => typeof value === "string")
+  if (giftVariantIds.length) {
+    try {
+      await addToCart({ variantId, quantity, countryCode, giftVariantIds })
+      return NextResponse.redirect(`${getRequestOrigin(request)}/${countryCode}/cart`, 303)
+    } catch (error) {
+      return new NextResponse(errorMessage(error), { status: 400 })
+    }
+  }
+
   const existingCartId = await getCartId()
   let cartId: string
   try {
@@ -95,6 +107,9 @@ export async function POST(
   }
 
   await activateCart(cartId)
+  if (cartId !== existingCartId) {
+    await setFloristCartGrant(cartId)
+  }
 
   return NextResponse.redirect(
     `${getRequestOrigin(request)}/${countryCode}/cart`,

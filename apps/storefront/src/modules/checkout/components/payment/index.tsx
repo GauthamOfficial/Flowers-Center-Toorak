@@ -45,11 +45,21 @@ const Payment = ({
 
   const setPaymentMethod = async (method: string) => {
     setError(null)
+    setPaymentComplete(false)
     setSelectedPaymentMethod(method)
-    if (isStripeLike(method)) {
+    if (!isStripeLike(method) || activeSession?.provider_id === method) {
+      return
+    }
+    setIsLoading(true)
+    try {
       await initiatePaymentSession(cart, {
         provider_id: method,
       })
+    } catch (error) {
+      setSelectedPaymentMethod(activeSession?.provider_id ?? "")
+      setError(error instanceof Error ? error.message : "The payment session could not be started.")
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -145,6 +155,7 @@ const Payment = ({
               <RadioGroup
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
+                disabled={isLoading}
               >
                 {availablePaymentMethods.map((paymentMethod) => (
                   <div key={paymentMethod.id}>

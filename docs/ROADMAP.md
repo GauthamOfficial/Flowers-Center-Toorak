@@ -1,6 +1,6 @@
 # Development roadmap
 
-Each row ends at a review gate. Phase 00 is the only phase authorized in this turn. Times and merchant inputs are confirmed independently of technical sequencing.
+Each row ends at a review gate. Local development has continued through the later phases. [Progress](PROGRESS.md) records completed slices, open engineering work and merchant-dependent gates. Staging and production activation require separate authorization.
 
 | Phase | Delivery sequence | Exit evidence |
 |---|---|---|
@@ -14,4 +14,4 @@ Each row ends at a review gate. Phase 00 is the only phase authorized in this tu
 | 07 – Production hardening | Build CI images and Hostinger Compose stack. Stage data and Stripe test mode. Verify monitoring, backup/restore, rollback, accessibility, security and load. | T21–T22, dependency and secrets scans, merchant UAT, explicit launch sign-off. |
 | 08 – Launch and handover | Merchant-approved live data, keys, DNS/TLS and production smoke. Reconcile Stripe and verify worker, backups and ownership. Train staff and transfer runbook. | Merchant accepts release and owns access, exports, billing, operations and incident contacts. |
 
-The critical path is AU commerce and native checkout proof → florist quote and reservation → Stripe reconciliation → staging/restore → launch. Content and visual work can proceed against stable contracts after their phase gates. P7 delivers `deploy/compose.yml`, Dockerfiles, Caddy config, CI, backup/restore scripts, [deployment and runbook files planned in the implementation plan](IMPLEMENTATION_PLAN.md) and the ownership inventory. P8 delivers handover and merchant sign-off.
+The critical path runs from florist quote and reservation through Stripe reconciliation, staging recovery and launch. [Deployment](DEPLOYMENT.md) and [Runbook](RUNBOOK.md) describe the proposed VPS setup and recovery checks. [Handover](HANDOVER.md) records the merchant decisions and sign-offs needed for release.

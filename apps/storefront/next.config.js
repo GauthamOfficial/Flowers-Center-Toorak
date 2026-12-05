@@ -40,20 +40,15 @@ const nextConfig = {
       ],
     }
   },
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
-    unoptimized: true,
+    // Next.js 16 refuses to optimise images from local addresses. The backend
+    // serves uploads from localhost only in development.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
     remotePatterns: [
       {
         protocol: "http",
         hostname: "localhost",
+        pathname: "/static/**",
       },
       {
         protocol: "https",
@@ -71,6 +66,9 @@ const nextConfig = {
               pathname: S3_PATHNAME,
             },
           ]
+        : []),
+      ...(process.env.FLORIST_MEDIA_HOST
+        ? [{ protocol: "https", hostname: process.env.FLORIST_MEDIA_HOST }]
         : []),
     ],
   },

@@ -10,6 +10,11 @@ const requiredEnvs = [
 ];
 
 function checkEnvVariables() {
+  const stripeKey = process.env.NEXT_PUBLIC_STRIPE_KEY;
+  if (stripeKey && !/^pk_test_[A-Za-z0-9]+$/.test(stripeKey)) {
+    throw new Error("NEXT_PUBLIC_STRIPE_KEY must be a Stripe test-mode publishable key.");
+  }
+
   const missingEnvs = requiredEnvs.filter(function (env) {
     c;
     return !process.env[env.key];

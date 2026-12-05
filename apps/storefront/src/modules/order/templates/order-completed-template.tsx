@@ -9,11 +9,16 @@ import { HttpTypes } from "@medusajs/types"
 
 type OrderCompletedTemplateProps = {
   order: HttpTypes.StoreOrder
+  booking?: { date?: string; slot?: string; method?: "delivery" | "pickup" }
 }
 
 export default function OrderCompletedTemplate({
   order,
+  booking,
 }: OrderCompletedTemplateProps) {
+  const date = booking?.date && new Intl.DateTimeFormat("en-AU", {
+    dateStyle: "long", timeZone: "UTC",
+  }).format(new Date(booking.date))
   return (
     <div className="py-6 min-h-[calc(100vh-64px)]">
       <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
@@ -29,12 +34,19 @@ export default function OrderCompletedTemplate({
             <span>Your order was placed successfully.</span>
           </Heading>
           <OrderDetails order={order} />
+          {date && (
+            <p className="text-sm">
+              {booking?.method === "pickup"
+                ? `Pickup on ${date}${booking.slot ? ` at ${booking.slot} Melbourne time` : ""}. Bring your order number when you collect.`
+                : `Delivery on ${date}.`}
+            </p>
+          )}
           <Heading level="h2" className="flex flex-row text-3xl-regular">
             Summary
           </Heading>
           <Items order={order} />
           <CartTotals totals={order} />
-          <ShippingDetails order={order} />
+          <ShippingDetails order={order} pickup={booking?.method === "pickup"} />
           <PaymentDetails order={order} />
           <Help />
         </div>

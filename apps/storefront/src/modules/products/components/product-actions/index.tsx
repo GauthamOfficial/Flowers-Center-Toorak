@@ -4,6 +4,8 @@ import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
+import { convertToLocale } from "@lib/util/money"
+import type { GiftChoice } from "@lib/data/florist-gifts"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import Divider from "@modules/common/components/divider"
@@ -19,6 +21,10 @@ type ProductActionsProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
+  giftChoices?: GiftChoice[]
+  giftOnly?: boolean
+  /** Inside a dialog: leave the page address alone and skip the sticky mobile bar. */
+  compact?: boolean
 }
 
 const optionsAsKeymap = (
@@ -35,17 +41,25 @@ const getDefaultVariant = (product: HttpTypes.StoreProduct) =>
 
 export default function ProductActions({
   product,
+  region,
   disabled,
+  giftChoices = [],
+  giftOnly = false,
+  compact = false,
 }: ProductActionsProps) {
   const router = useRouter()
   const pathname = usePathname()
   // Preselected on the server so the form posts a valid variant without JavaScript.
-  // The page is statically rendered, so `?v_id=` is applied after hydration.
+  // Apply an explicit variant from `?v_id=` after hydration.
   const [options, setOptions] = useState<Record<string, string | undefined>>(
     () => optionsAsKeymap(getDefaultVariant(product)?.options ?? null) ?? {}
   )
   const [isUrlVariantApplied, setIsUrlVariantApplied] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
+  const [cartError, setCartError] = useState<string | null>(null)
+  const [selectedGifts, setSelectedGifts] = useState<string[]>([])
+  const addPending = useRef(false)
+  const giftGroupId = useRef<string>(undefined)
   const countryCode = useParams().countryCode as string
 
   const selectedVariant = useMemo(() => {
@@ -61,6 +75,7 @@ export default function ProductActions({
 
   // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
+    giftGroupId.current = undefined
     setOptions((prev) => ({
       ...prev,
       [optionId]: value,
@@ -76,16 +91,19 @@ export default function ProductActions({
   }, [product.variants, options])
 
   useEffect(() => {
+    if (compact) {
+      return
+    }
     const variantId = new URLSearchParams(window.location.search).get("v_id")
     const variant = product.variants?.find((v) => v.id === variantId)
     if (variant) {
       setOptions(optionsAsKeymap(variant.options) ?? {})
     }
     setIsUrlVariantApplied(true)
-  }, [product.variants])
+  }, [product.variants, compact])
 
   useEffect(() => {
-    if (!isUrlVariantApplied) {
+    if (compact || !isUrlVariantApplied) {
       return
     }
 
@@ -103,7 +121,7 @@ export default function ProductActions({
     }
 
     router.replace(pathname + "?" + params.toString())
-  }, [selectedVariant, isValidVariant, isUrlVariantApplied])
+  }, [selectedVariant, isValidVariant, isUrlVariantApplied, compact])
 
   const inStock = useMemo(
     () => isVariantInStock(selectedVariant),
@@ -116,18 +134,26 @@ export default function ProductActions({
 
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!selectedVariant?.id || giftOnly || addPending.current) return
+    addPending.current = true
 
     setIsAdding(true)
-
-    await addToCart({
-      variantId: selectedVariant.id,
-      quantity: 1,
-      countryCode,
-    })
-    notifyCartUpdated()
-
-    setIsAdding(false)
+    setCartError(null)
+    try {
+      giftGroupId.current ??= crypto.randomUUID()
+      await addToCart({
+        variantId: selectedVariant.id, quantity: 1, countryCode,
+        giftVariantIds: selectedGifts, giftGroupId: giftGroupId.current,
+      })
+      giftGroupId.current = undefined
+      setSelectedGifts([])
+      notifyCartUpdated()
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : "The item could not be added to your cart.")
+    } finally {
+      addPending.current = false
+      setIsAdding(false)
+    }
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -181,12 +207,31 @@ export default function ProductActions({
 
           <ProductPrice product={product} variant={selectedVariant} />
 
+          {!giftOnly && giftChoices.length > 0 && (
+            <fieldset className="space-y-2 border-t border-ui-border-base pb-2 pt-3" disabled={isAdding || !inStock}>
+              <legend className="px-1 text-sm font-semibold">Add a gift</legend>
+              {giftChoices.map((gift) => (
+                <label key={gift.variantId} className="flex min-h-10 items-center gap-3 text-sm">
+                  <input type="checkbox" name="gift_variant_id" value={gift.variantId}
+                    checked={selectedGifts.includes(gift.variantId)}
+                    onChange={(event) => {
+                      const checked = event.target.checked
+                      giftGroupId.current = undefined
+                      setSelectedGifts((current) => checked
+                        ? [...current, gift.variantId] : current.filter((id) => id !== gift.variantId))
+                    }} />
+                  <span className="flex-1">{gift.title}</span>
+                  <span>{convertToLocale({ amount: gift.amount, currency_code: region.currency_code })}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           {selectedVariant && isValidVariant && (
             <p
               className="text-small-regular text-ui-fg-subtle"
               data-testid="product-availability"
             >
-              {inStock ? "In stock" : "Out of stock"}
+              {giftOnly ? "Available as a gift add-on" : inStock ? "In stock" : "Out of stock"}
             </p>
           )}
 
@@ -196,6 +241,7 @@ export default function ProductActions({
               !inStock ||
               !selectedVariant ||
               !!disabled ||
+              giftOnly ||
               isAdding ||
               !isValidVariant
             }
@@ -204,12 +250,15 @@ export default function ProductActions({
             isLoading={isAdding}
             data-testid="add-product-button"
           >
-            {!selectedVariant
+            {giftOnly
+              ? "Gift add-on only"
+              : !selectedVariant
               ? "Select variant"
               : !inStock || !isValidVariant
               ? "Out of stock"
               : "Add to cart"}
           </Button>
+          {cartError && <p role="alert" className="text-sm text-red-800">{cartError}</p>}
         </form>
         <MobileActions
           product={product}
@@ -219,7 +268,7 @@ export default function ProductActions({
           inStock={inStock}
           handleAddToCart={handleAddToCart}
           isAdding={isAdding}
-          show={!inView}
+          show={!compact && !inView && !giftOnly}
           optionsDisabled={!!disabled || isAdding}
         />
       </div>
