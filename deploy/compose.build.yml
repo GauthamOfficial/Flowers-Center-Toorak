@@ -1,0 +1,30 @@
+# Build the images on the server instead of pulling them from a registry.
+# Use with: docker compose -f compose.yml -f compose.build.yml up -d --build
+# Set FLOWERS_BACKEND_IMAGE=flowers-backend:local and
+# FLOWERS_STOREFRONT_IMAGE=flowers-storefront:local in deploy/.env.
+# The storefront bakes in its public settings at build time, so rebuild it
+# after changing any NEXT_PUBLIC_* value in deploy/.env.
+
+x-backend-build: &backend-build
+  context: ..
+  dockerfile: deploy/Dockerfile
+  target: backend
+
+services:
+  migrate:
+    build: *backend-build
+  medusa-server:
+    build: *backend-build
+  medusa-worker:
+    build: *backend-build
+  storefront:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: storefront
+      args:
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:?Set the public API URL}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?Create a publishable key in Admin first}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:?Set the public store URL}
+        NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        FLORIST_MEDIA_HOST: ${FLORIST_MEDIA_HOST:-}

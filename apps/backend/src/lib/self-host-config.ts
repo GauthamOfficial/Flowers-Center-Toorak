@@ -1,5 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import { newsletterConfig } from "../modules/florist-content/newsletter-token"
+import { mediaBaseUrl } from "../modules/florist-content/media-url"
 import { adminUrl, storefrontUrl } from "../modules/florist-content/password-reset"
 
 export function selfHostInfrastructure(env: NodeJS.ProcessEnv) {
@@ -26,9 +27,12 @@ export function selfHostInfrastructure(env: NodeJS.ProcessEnv) {
       (!newsletterConfig(env) || [env.FLORIST_CHECKOUT_SECRET, env.JWT_SECRET, env.COOKIE_SECRET].includes(env.FLORIST_NEWSLETTER_KEY))) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Configure a separate newsletter signing key, consent version, HTTPS origin and verified email sender.")
   }
-  if (env.NODE_ENV === "production" && split &&
-      (!env.FLORIST_MEDIA_HOST || !env.S3_BUCKET || !env.S3_REGION || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Configure FLORIST_MEDIA_HOST and the S3 bucket credentials for uploaded images.")
+  if (env.NODE_ENV === "production" && split) {
+    const s3Ready = Boolean(env.FLORIST_MEDIA_HOST && env.S3_BUCKET && env.S3_REGION && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY)
+    if (env.FLORIST_MEDIA_HOST ? !s3Ready : !mediaBaseUrl(env)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA,
+        "Configure image storage: FLORIST_MEDIA_HOST with the S3 bucket credentials, or FLORIST_MEDIA_STORAGE=local with an HTTPS MEDUSA_BACKEND_URL.")
+    }
   }
   if (env.NODE_ENV === "production" && split && env.FLORIST_MAIL_ENABLED === "true" && (!adminUrl(env) || !storefrontUrl(env))) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA,
@@ -69,7 +73,8 @@ const positive = (value: string | undefined, fallback: number) => {
 /**
  * Every upload goes through the florist image provider, which stores images as
  * WebP. Files live in S3-compatible storage when FLORIST_MEDIA_HOST is set and
- * in the backend's local `static` folder otherwise (development only).
+ * in the backend's `static` folder otherwise, which Medusa serves at /static.
+ * In production that folder must be a persistent volume (FLORIST_MEDIA_STORAGE=local).
  */
 export function fileModule(env: NodeJS.ProcessEnv) {
   const backendUrl = (env.MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/+$/, "")

@@ -23,6 +23,15 @@ describe("approved media URLs", () => {
       { NODE_ENV: "development", MEDUSA_BACKEND_URL: "http://127.0.0.1:9000/" })).toBe(true)
   })
 
+  it("allows on-server storage in production only with an HTTPS backend", () => {
+    const env = { NODE_ENV: "production", FLORIST_MEDIA_STORAGE: "local", MEDUSA_BACKEND_URL: "https://api.example.test" }
+    expect(isApprovedMediaUrl("https://api.example.test/static/rose-01.webp", env)).toBe(true)
+    expect(isApprovedMediaUrl("https://api.example.test/app/rose.webp", env)).toBe(false)
+    expect(isApprovedMediaUrl("https://evil.test/static/rose.webp", env)).toBe(false)
+    expect(isApprovedMediaUrl("http://api.example.test/static/rose.webp", { ...env, MEDUSA_BACKEND_URL: "http://api.example.test" })).toBe(false)
+    expect(isApprovedMediaUrl("https://api.example.test/static/rose.webp", { NODE_ENV: "production", FLORIST_MEDIA_STORAGE: "local" })).toBe(false)
+  })
+
   it("validates the new homepage blocks", () => {
     process.env.FLORIST_MEDIA_HOST = "media.example.test"
     const image = { url: "https://media.example.test/a.webp", alt: "Peonies" }

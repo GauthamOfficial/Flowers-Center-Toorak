@@ -85,17 +85,10 @@ async function getCountryCode(
 }
 
 /**
- * Resolve the storefront region and restrict alternate checkout routes for the florist channel.
+ * Resolve the storefront region and prefix the URL with its country code.
  */
 export async function proxy(request: NextRequest) {
-  const path = request.nextUrl.pathname
-  const alternateCheckout = /^\/(?:buy|ucp|\.well-known\/ucp)(?:\/|$)|^\/[a-z]{2}\/cart\/resume(?:\/|$)/i
-  if (alternateCheckout.test(path)) {
-    return process.env.FLORIST_CHECKOUT_SALES_CHANNEL_ID
-      ? new NextResponse(null, { status: 404 })
-      : NextResponse.next()
-  }
-  if (path.includes(".")) {
+  if (request.nextUrl.pathname.includes(".")) {
     return NextResponse.next()
   }
 

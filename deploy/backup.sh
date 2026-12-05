@@ -14,4 +14,12 @@ docker compose exec -T postgres pg_restore --list < "$archive_dir/flowers.dump" 
   restic backup --tag flowers-postgres flowers.dump
 )
 restic forget --tag flowers-postgres --group-by host,tags --keep-daily 14 --keep-weekly 8
+
+# Uploaded images (FLORIST_MEDIA_STORAGE=local) live in the compose "media" volume.
+media_volume="$(docker volume ls --quiet --filter "label=com.docker.compose.volume=media" | head -n 1)"
+if [ -n "$media_volume" ]; then
+  media_path="$(docker volume inspect --format '{{ .Mountpoint }}' "$media_volume")"
+  restic backup --tag flowers-media "$media_path"
+  restic forget --tag flowers-media --group-by host,tags --keep-daily 14 --keep-weekly 8
+fi
 restic check

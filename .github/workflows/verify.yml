@@ -24,11 +24,19 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - name: Build storefront
+        env:
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ci-value
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://127.0.0.1:9000
+          NEXT_PUBLIC_BASE_URL: https://store.example.invalid
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: pnpm --filter @flowers-center-toorak/storefront run build
       - name: Validate Compose configuration
         working-directory: deploy
         run: |
           for file in .env backend.env storefront.env postgres.env redis.env; do cp "$file.example" "$file"; done
           docker compose config --quiet
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=ci-value docker compose -f compose.yml -f compose.build.yml config --quiet
       - name: Build backend image
         run: docker build --file deploy/Dockerfile --target backend --tag flowers-backend:ci .
       - name: Build storefront image

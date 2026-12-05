@@ -2,7 +2,31 @@
 
 The repository includes a staging Compose stack with Caddy, Next.js, a Medusa API, a Medusa worker, a one-shot migration service, PostgreSQL and Redis. Only the proxy binds public ports. Staging defaults to noindex. Use separate merchant-owned staging and production credentials, storage and databases. The current payment configuration accepts Stripe test mode only. [Medusa self-hosting](https://docs.medusajs.com/learn/deployment/general) · [Compose services](https://docs.docker.com/reference/compose-file/services/)
 
-## Host and configuration
+## Deploy to a Hostinger VPS (step by step)
+
+This path needs only a Hostinger VPS and a domain. Images are built on the server (`deploy/compose.build.yml`) and uploaded photos are stored on the server in a backed-up Docker volume (`FLORIST_MEDIA_STORAGE=local`). The reference sections below cover registry releases, S3 storage and the full checklist.
+
+1. **VPS.** Choose an Ubuntu 24.04 LTS plan with at least 2 vCPU and 8 GB RAM (4 vCPU recommended; building the images needs the memory). Pick the data centre closest to Melbourne that the plan offers. In hPanel, open the firewall for ports 22, 80 and 443 only.
+2. **DNS.** Create two A records pointing to the VPS IP address, for example `shop.example.com.au` (storefront) and `api.example.com.au` (API and Admin). Wait until both resolve.
+3. **Docker.** Connect with SSH and install Docker Engine with the Compose plugin (Hostinger's Docker template, or `curl -fsSL https://get.docker.com | sh`). Install `git` and `restic`.
+4. **Code.** `git clone https://github.com/<owner>/Flowers-Center-Toorak.git /opt/flowers` and `cd /opt/flowers/deploy`.
+5. **Settings.** Copy each example: `for f in .env backend.env storefront.env postgres.env redis.env; do cp "$f.example" "$f"; done`, then `chmod 600 *.env .env`. Fill in:
+   - `.env`: `STORE_HOST`, `API_HOST`, `TLS_EMAIL`, `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://<API_HOST>`, `NEXT_PUBLIC_BASE_URL=https://<STORE_HOST>`. Keep `INDEXING_POLICY=noindex, nofollow` until launch.
+   - `postgres.env` and `redis.env`: strong passwords. Use the same values in `DATABASE_URL` and `REDIS_URL` in `backend.env` (hosts `postgres` and `redis`).
+   - `backend.env`: `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` with the two HTTPS addresses; independent random `JWT_SECRET`, `COOKIE_SECRET` and `FLORIST_CHECKOUT_SECRET` (`openssl rand -hex 32` each); `FLORIST_TERMS_VERSION`; `MEDUSA_BACKEND_URL=https://<API_HOST>`; `FLORIST_MEDIA_STORAGE=local`. Leave Stripe and mail empty until their accounts are ready.
+6. **Start the backend first.** `docker compose -f compose.yml -f compose.build.yml up -d --build postgres redis migrate medusa-server medusa-worker caddy`. The first build takes several minutes.
+7. **Owner account and keys.** Create the owner: `docker compose exec medusa-server medusa user -e <owner email> -p '<strong password>'`. Sign in at `https://<API_HOST>/app` and:
+   - set the store name under Settings → Store;
+   - create a sales channel for the website (Settings → Sales Channels) and a publishable API key linked to it (Settings → Publishable API Keys);
+   - copy the owner user ID (Settings → Users).
+   Put the owner ID in `FLORIST_OWNER_USER_ID` and the sales channel ID in `FLORIST_CHECKOUT_SALES_CHANNEL_ID` in `backend.env`; put the sales channel ID, checkout secret and terms version in `storefront.env`; put the publishable key in `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` in `.env`.
+8. **Start everything.** `docker compose -f compose.yml -f compose.build.yml up -d --build`. Check `docker compose ps` shows every service healthy and that `migrate` exited with code 0. Open `https://<STORE_HOST>/au`.
+9. **Store setup in Admin.** Add the region and prices (AUD), stock location, shipping options, delivery rules in Florist calendar, products and photos, pages in Storefront content and the details in Site settings.
+10. **Backups.** Set `RESTIC_REPOSITORY` and `RESTIC_PASSWORD_FILE` for an off-site repository and schedule `deploy/backup.sh` nightly with cron. It backs up the database and the uploaded images. Rehearse a restore with `deploy/verify-restore.sh` before launch.
+11. **Updates.** `git pull`, then `docker compose -f compose.yml -f compose.build.yml up -d --build`. Migrations run automatically before the new backend starts. Rebuild after changing any `NEXT_PUBLIC_*` value, because the storefront bakes them in at build time.
+12. **Launch.** Only after the merchant's written approval: Stripe live keys (after the test-mode proof), mail sender verified, `INDEXING_POLICY=index, follow` in `.env`, `FLORIST_SITE_INDEXABLE=true` in `storefront.env`, then rebuild.
+
+## Reference: host and configuration
 
 1. Provision the merchant-approved Hostinger VPS and patch the operating system. Install Docker Engine, the Compose plugin and restic. Limit SSH to authorized operators and expose only HTTP and HTTPS to the public. Point approved test DNS names to the VPS. Keep staging access controlled at the network perimeter while allowing the signed Stripe webhook path.
 2. Copy the five examples in `deploy/` to `.env`, `backend.env`, `storefront.env`, `postgres.env` and `redis.env` beside the Compose file. Set files to owner-only access. Set distinct database, Redis, JWT, cookie and checkout secrets. Use the same checkout signing secret, sales channel and terms version on both apps. Ensure the native sales channel, supported stock location, shipping option, AU region and owner have been provisioned with approved or strictly synthetic staging data before opening traffic.

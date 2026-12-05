@@ -5,6 +5,15 @@ checkEnvVariables()
 /**
  * Medusa Cloud-related environment variables
  */
+// Uploaded images served by the backend itself (FLORIST_MEDIA_STORAGE=local).
+const backendMedia = (() => {
+  const url = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+  if (!url || !URL.canParse(url)) return []
+  const { protocol, hostname, port } = new URL(url)
+  if (hostname === "localhost") return []
+  return [{ protocol: protocol.replace(":", ""), hostname, port, pathname: "/static/**" }]
+})()
+
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 
@@ -15,10 +24,6 @@ const nextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
-      {
-        source: "/:path*",
-        headers: [{ key: "Link", value: '</.well-known/ucp>; rel="ucp"' }],
-      },
       {
         source: "/:countryCode/products/:handle",
         headers: [{ key: "Vary", value: "Accept" }],
@@ -70,6 +75,7 @@ const nextConfig = {
       ...(process.env.FLORIST_MEDIA_HOST
         ? [{ protocol: "https", hostname: process.env.FLORIST_MEDIA_HOST }]
         : []),
+      ...backendMedia,
     ],
   },
 }

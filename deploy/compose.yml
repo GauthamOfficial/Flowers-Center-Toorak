@@ -61,6 +61,9 @@ services:
       MEDUSA_WORKER_MODE: server
       HOST: 0.0.0.0
       PORT: "9000"
+    # Uploaded images when FLORIST_MEDIA_STORAGE=local. Included in deploy/backup.sh.
+    volumes:
+      - media:/repo/apps/backend/.medusa/server/static
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -125,6 +128,7 @@ networks:
     internal: true
 
 volumes:
+  media:
   postgres:
   redis:
   caddy-data:

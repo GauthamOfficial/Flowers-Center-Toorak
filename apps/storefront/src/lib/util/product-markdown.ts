@@ -64,7 +64,6 @@ ${variantRows.join("\n")}
 ## Buy
 
 - Add to cart: POST \`variant_id={variant_id}&quantity={n}\` (form-encoded) to ${base}/cart/add
-- Checkout link: ${origin}/buy/{variant_id}:{quantity}?context/address_country=${countryCode.toUpperCase()}
 
 ## Policies
 

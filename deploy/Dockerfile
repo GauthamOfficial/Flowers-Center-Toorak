@@ -29,6 +29,8 @@ RUN pnpm --filter @flowers-center-toorak/storefront run build
 FROM toolchain AS backend
 COPY --from=build-backend --chown=node:node /repo /repo
 ENV NODE_ENV=production PATH=/repo/apps/backend/node_modules/.bin:$PATH
+# Uploaded images (WebP) when FLORIST_MEDIA_STORAGE=local; mounted as a volume in compose.yml.
+RUN mkdir -p /repo/apps/backend/.medusa/server/static && chown node:node /repo/apps/backend/.medusa/server/static
 USER node
 WORKDIR /repo/apps/backend/.medusa/server
 CMD ["medusa", "start"]
