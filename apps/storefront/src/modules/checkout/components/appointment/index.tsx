@@ -77,10 +77,10 @@ export default function Appointment({
     }
   }
 
-  const field = "min-h-11 border border-[var(--florist-border)] bg-white px-3 py-2"
+  const field = "min-h-11 border border-[var(--florist-border)] bg-[var(--florist-porcelain)] px-3 py-2"
   return (
-    <form onSubmit={submit} className="space-y-4 border-b border-[var(--florist-border)] pb-7">
-      <h2 className="text-2xl">{method === "pickup" ? "Pickup appointment" : "Delivery window"}</h2>
+    <form onSubmit={submit} className="florist-panel space-y-4">
+      <h2 className="font-serif text-3xl">{method === "pickup" ? "Pickup appointment" : "Delivery window"}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1">Date in Melbourne
           <input className={field} type="date" required value={date} disabled={busy}

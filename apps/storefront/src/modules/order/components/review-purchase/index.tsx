@@ -7,7 +7,7 @@ export default function ReviewPurchase({
   orderId, itemId, product,
 }: { orderId: string; itemId: string; product: string }) {
   const [state, action, pending] = useActionState(submitFloristReview.bind(null, orderId, itemId), {})
-  const field = "min-h-11 border border-[var(--florist-border)] bg-white p-2"
+  const field = "min-h-11 border border-[var(--florist-border)] bg-[var(--florist-porcelain)] p-2"
   return (
     <details className="border-t border-[var(--florist-border)] py-4">
       <summary className="cursor-pointer">Review {product}</summary>

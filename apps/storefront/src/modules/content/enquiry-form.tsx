@@ -5,7 +5,7 @@ import { sendFloristEnquiry } from "@lib/data/florist-enquiry"
 
 export default function EnquiryForm({ handle }: { handle: string }) {
   const [state, action, pending] = useActionState(sendFloristEnquiry.bind(null, handle), {})
-  const field = "min-h-11 border border-[var(--florist-border)] bg-white p-3"
+  const field = "min-h-11 border border-[var(--florist-border)] bg-[var(--florist-porcelain)] p-3"
   return (
     <form action={action} className="mx-auto my-14 grid max-w-xl gap-4 px-6">
       <h2 className="florist-heading">Enquire about this service</h2>

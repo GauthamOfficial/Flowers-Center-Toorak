@@ -46,7 +46,7 @@ export default async function CheckoutForm({
   const pickup = pickupOptions.find((choice) => choice.shipping_option_id === option?.id)
 
   return (
-    <div className="w-full grid grid-cols-1 gap-y-8">
+    <div className="grid w-full grid-cols-1 gap-y-6">
       <Addresses cart={cart} customer={customer} pickupOptions={pickupOptions} />
 
       <Shipping cart={cart} availableShippingMethods={shippingMethods} appointmentRequired={appointmentRequired} />
