@@ -83,6 +83,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             <CartItemSelect
               value={item.quantity}
               onChange={(value) => changeQuantity(parseInt(value.target.value))}
+              // One change at a time: Medusa rejects overlapping updates to the same cart.
+              disabled={updating}
+              aria-busy={updating}
               className="h-10 w-14 p-4"
               data-testid="product-select-button"
             >

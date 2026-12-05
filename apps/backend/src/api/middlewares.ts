@@ -3,6 +3,7 @@ import {
   authenticate,
   configureStoreSearch,
   defineMiddlewares,
+  errorHandler,
   validateAndTransformBody,
   type AuthenticatedMedusaRequest,
   type MedusaNextFunction,
@@ -15,6 +16,25 @@ import { deliveryRequest } from "../modules/florist-fulfillment/rules"
 import { deliveryDetails } from "../modules/florist-fulfillment/delivery-details"
 import { protectFloristCompletion, protectFloristOrder, protectFloristPayment } from "../lib/florist-checkout-middleware"
 import { protectGiftLine, reserveGiftMetadata } from "../lib/florist-gift-middleware"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+
+const coreErrorHandler = errorHandler()
+
+/**
+ * Medusa replaces every CONFLICT message with a generic "conflicted with
+ * another request" text. Florist rules use CONFLICT for business states such
+ * as "This cart already has a payment attempt", so keep their own message.
+ * Everything else, including database transaction conflicts, uses Medusa's handler.
+ */
+function floristErrorHandler(error: unknown, req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction): void {
+  const err = error as { type?: string; message?: unknown } | null
+  if (err?.type === MedusaError.Types.CONFLICT && typeof err.message === "string" && err.message) {
+    req.scope?.resolve(ContainerRegistrationKeys.LOGGER)?.info(`Conflict at ${req.path}: ${err.message}`)
+    res.status(409).json({ type: MedusaError.Types.CONFLICT, code: "invalid_state_error", message: err.message })
+    return
+  }
+  coreErrorHandler(error, req, res, next)
+}
 
 function requireFloristOwner(
   req: MedusaRequest,
@@ -31,6 +51,7 @@ function requireFloristOwner(
 }
 
 export default defineMiddlewares({
+  errorHandler: floristErrorHandler,
   routes: [
     {
       method: ["POST"],

@@ -23,6 +23,30 @@ import { giftRole } from "@lib/util/florist-gift-line"
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
+/**
+ * Medusa answers an overlapping database change to the same cart with a
+ * generic 409 "conflicted with another request" before applying it, so that
+ * change can safely be sent again. Florist rules also use 409, with their own
+ * message (for example "This cart already has a payment attempt"); those are
+ * passed straight to the shopper because retrying cannot change them.
+ */
+async function retryOnCartConflict<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run()
+    } catch (error) {
+      const { status, message } = (error ?? {}) as { status?: number; message?: string }
+      if (status !== 409 || !message?.includes("conflicted with another request")) {
+        throw error
+      }
+      if (attempt >= 2) {
+        throw new Error("Your cart was still saving a previous change. Please try again.")
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+    }
+  }
+}
+
 export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
@@ -140,14 +164,14 @@ export async function addToCart({
     ...(await getFloristCartHeaders()),
   }
 
-  const added = giftVariantIds.length
+  const added = retryOnCartConflict(() => giftVariantIds.length
     ? sdk.client.fetch(`/store/florist/carts/${encodeURIComponent(cart.id)}/gifts`, {
         method: "POST", body: {
           variant_id: variantId, quantity, group_id: giftGroupId ?? crypto.randomUUID(),
           gift_variant_ids: giftVariantIds,
         }, headers,
       })
-    : sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers)
+    : sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers))
   await added
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
@@ -181,8 +205,8 @@ export async function updateLineItem({
     ...(await getFloristCartHeaders()),
   }
 
-  await sdk.store.cart
-    .updateLineItem(cartId, lineId, { quantity }, {}, headers)
+  await retryOnCartConflict(() =>
+    sdk.store.cart.updateLineItem(cartId, lineId, { quantity }, {}, headers))
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
@@ -211,10 +235,10 @@ export async function deleteLineItem(lineId: string) {
 
   const cart = await retrieveCart(cartId)
   const grouped = giftRole(cart?.items?.find((item) => item.id === lineId)?.metadata)
-  const removed = grouped ? sdk.client.fetch(
+  const removed = retryOnCartConflict(() => grouped ? sdk.client.fetch(
     `/store/florist/carts/${encodeURIComponent(cartId)}/gifts/${encodeURIComponent(lineId)}`,
     { method: "DELETE", headers },
-  ) : sdk.store.cart.deleteLineItem(cartId, lineId, {}, headers)
+  ) : sdk.store.cart.deleteLineItem(cartId, lineId, {}, headers))
   await removed
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
@@ -237,8 +261,8 @@ export async function setShippingMethod({
     ...(await getAuthHeaders()),
   }
 
-  return sdk.store.cart
-    .addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers)
+  return retryOnCartConflict(() =>
+    sdk.store.cart.addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers))
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
@@ -276,8 +300,8 @@ export async function applyPromotions(codes: string[]) {
     ...(await getAuthHeaders()),
   }
 
-  return sdk.store.cart
-    .update(cartId, { promo_codes: codes }, {}, headers)
+  return retryOnCartConflict(() =>
+    sdk.store.cart.update(cartId, { promo_codes: codes }, {}, headers))
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
