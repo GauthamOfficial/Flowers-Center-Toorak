@@ -2,6 +2,10 @@
 
 PostgreSQL is the source of truth. This is a logical design for subsequent phases. Generate versioned Medusa model/module migrations and supported links during each slice. Validate all physical names, relations and constraints against its installed APIs.
 
+`florist_product_profile` has a unique active `product_id` and an inverse read-only Medusa link. It stores bounded, typed label arrays, native gift variant IDs and gift-only availability. Native cart and order line metadata carries the gift group and line role. Native variants, prices and inventory continue to determine the order amounts. The development AU seed and migration both preserve existing native commerce records.
+
+`florist_reservation` stores the quote snapshot, delivery details and cancellation recovery record. Native order shipping addresses hold the recipient's address, including company and unit or ward. `florist_subscription` retains consent version and lifecycle timestamps and enforces one pending or confirmed record per normalized email. Newsletter confirmations use the existing `florist_notice` outbox. Preparation sheets, labels and exports read the booking and native order records on request.
+
 ## Ownership and relationships
 
 ```mermaid
@@ -44,6 +48,17 @@ Native product, variant, price, currency, promo, inventory/reservation, region, 
 - Acquire required day and pickup buckets in stable order within one database transaction and check remaining units before incrementing held counts. Use transactional module APIs and constraints. Hold state changes, allocation deltas and booking row writes form one local transaction. Commit decrements held and increments committed by the same units. Late provider activity can keep an attempt in adjudication. Mutating a bucket below already allocated units is rejected. Event DDL and outbox entries commit with the custom changes they represent. No network calls occur while database row locks are held.
 - Use Medusa's pinned currency and BigNumber semantics for business calculations, with explicit recorded currency and rounding. Persist business quote amounts using precise decimal or integer minor-unit snapshots with explicit units. Compare against authoritative native calculated totals and provider minor units at the integration boundary. Never compute the shipping charge, discount or tax independently in the storefront.
 - Create native links and data through Medusa workflows and record the boundary between native workflow compensation and custom transactions. A cross-module saga relies on durable attempt state and stable external IDs. Idempotent workers can reconstruct unfinished operations after restart. Reconcile orphaned attempts, spent holds, bookings and provider state without mutating financial history.
+
+## Implemented local schema
+
+| Module | Persisted models and integrity |
+|---|---|
+| Florist catalogue | `florist_product_profile` is linked to a native product and stores typed florist attributes, care text, lead time and approved native variant references. |
+| Florist fulfillment | `florist_service_rule`, `florist_date_override` and `florist_reservation`. Reservations persist a Melbourne date string, quote, fingerprint, slot and position. Active reservations have unique cart and rule/date/position constraints. A booked row links the unique native order. |
+| Florist content | `florist_page` points to draft and published `florist_page_revision` rows. Enquiries record status and consent time. Reviews enforce one row per native order line and store moderation state. `florist_notice` uses a unique business event key, status and next-attempt index. |
+| Medusa native modules | Own the authoritative product, price, stock, cart, order and payment records. The storefront issues expiring stateless HMAC grants in HttpOnly cookies. |
+
+The implementation uses Medusa locks and database uniqueness for capacity and durable reservation exceptions. The original reservation row holds the final booking. The target design includes expanded finance, media, marketing and operational records still open in the [feature matrix](FEATURE_MATRIX.md).
 
 ## Rollout and lifecycle
 

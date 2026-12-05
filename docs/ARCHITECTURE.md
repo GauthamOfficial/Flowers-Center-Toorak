@@ -53,6 +53,14 @@ flowchart TD
 
 Use standard HTTP errors and machine-readable reason codes including `ZONE_UNSUPPORTED`, `DATE_UNAVAILABLE`, `CUTOFF_PASSED`, `CAPACITY_FULL`, `QUOTE_CHANGED`, and `STOCK_UNAVAILABLE`. Document concrete shapes, limits and idempotency in `docs/API.md` during implementation.
 
+## Implemented application boundaries
+
+The current code uses three custom Medusa modules for florist catalogue, fulfillment and content, with the review, enquiry and notification models in the content module. The Next storefront remains separate. It uses native Medusa products, shipping methods, cart and payment workflows. A signed grant guards payment preparation and completion on the configured florist channel. Orders in that channel require an authenticated owner or a valid confirmation grant. Next and Caddy block alternate checkout routes in the scoped deployment.
+
+The worker reconciles native orders with their stored booking and handles the transactional outbox. The current design keeps unresolved capacity exceptions allocated for owner review and uses one stock location per scoped sales channel. The calculated-rate provider passes the reviewed florist fee through the native shipping workflow. Fixed-price options must match the florist quote. See [API contracts](API.md), [current scope](FEATURE_MATRIX.md) and [verification](TEST_REPORT.md).
+
+Pickup checkout requests the collector's name and phone, purchaser email and billing address. The native fulfillment address uses the configured shop address. Pickup booking and payment validate the address against the native location.
+
 ## Hostinger target
 
 Caddy terminates TLS and exposes the storefront hostname and API subdomain, with Admin at API `/app`. Consider staff access controls scoped to Admin/API operations, preserving public Store API and signed provider hooks. Only Caddy service ports are public, with restricted SSH for ops. Strip untrusted forwarding headers and set exact CORS, CSP, HSTS after TLS verification, rate controls and authorization. The application, worker, PostgreSQL and Redis are private services. CI builds pinned images and a one-shot migration job runs before app rollout. Stage backup/restore, test SMTP/API email and object storage domain policies. A single VPS is one failure domain. Choose plan and region after merchant approval, actual availability and measured Melbourne latency. [Hostinger database support](https://www.hostinger.com/support/which-databases-and-data-tools-are-supported-at-hostinger/) · [Hostinger VPS locations](https://www.hostinger.com/support/1583267-where-are-hostinger-servers-located/)

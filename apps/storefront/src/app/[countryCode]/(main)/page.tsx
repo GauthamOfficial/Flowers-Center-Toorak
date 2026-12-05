@@ -7,18 +7,24 @@ import { getRegion, listRegions } from "@lib/data/regions"
 import { toJsonLd } from "@lib/util/product-structured-data"
 import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@lib/util/site"
 import { buildRegionsReturnPolicies } from "@lib/util/store-policies"
+import { listProducts } from "@lib/data/products"
+import ProductPreview from "@modules/products/components/product-preview"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getPublishedContent } from "@lib/data/florist-content"
+import { ContentBlocks } from "@modules/content/blocks"
 
-export const dynamic = "force-static"
-export const revalidate = 60
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata(props: {
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await props.params
-  const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
+  const [origin, regions, content] = await Promise.all([getSiteOrigin(), listRegions(), getPublishedContent("home")])
 
   return {
     title: STORE_NAME,
+    description: content?.document.description,
+    robots: content?.document.indexable === false ? { index: false, follow: false } : undefined,
     alternates: {
       canonical: `${origin}/${countryCode}`,
       languages: {
@@ -51,6 +57,12 @@ export default async function Home(props: {
     return null
   }
 
+  const [{ response: { products } }, content] = await Promise.all([
+    listProducts({ countryCode, queryParams: { limit: 4 } }),
+    getPublishedContent("home"),
+  ])
+  const blocks = content?.document.blocks ?? []
+  const hero = blocks.find((block) => block.type === "hero")
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
   const homeUrl = `${origin}/${countryCode}`
   const returnPolicies = buildRegionsReturnPolicies(regions)
@@ -86,12 +98,34 @@ export default async function Home(props: {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
       />
-      <Hero />
-      <div className="py-12">
-        <ul className="flex flex-col gap-x-6">
+      <Hero preview={process.env.FLORIST_PREVIEW_CONTENT === "true"} content={hero && {
+        title: hero.title,
+        description: hero.body,
+        image: hero.image,
+        linkText: hero.link?.label,
+        linkPath: hero.link?.path,
+      }} />
+      {products.length > 0 && (
+        <section className="content-container py-14 sm:py-20" aria-labelledby="home-catalogue-title">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="home-catalogue-title" className="florist-heading">Shop flowers and gifts</h2>
+            <LocalizedClientLink href="/store" className="underline underline-offset-4">View all</LocalizedClientLink>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+            {products.map((product) => (
+              <li key={product.id}>
+                <ProductPreview product={product} region={region} isFeatured />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!!collections.length && (
+        <ul className="flex flex-col gap-x-6 py-12">
           <FeaturedProducts collections={collections} region={region} />
         </ul>
-      </div>
+      )}
+      <ContentBlocks blocks={blocks.filter((block) => block !== hero)} countryCode={countryCode} />
     </>
   )
 }

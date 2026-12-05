@@ -5,7 +5,7 @@ import { OptionValueIds } from "@lib/util/product-option-filters"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import { getAuthHeaders, getCacheOptions } from "./cookies"
+import { getAuthHeaders } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
 
 type ProductListQueryParams = (HttpTypes.FindParams &
@@ -14,18 +14,40 @@ type ProductListQueryParams = (HttpTypes.FindParams &
   option_value_id?: string | string[]
 }
 
+export type StoreProductWithFloristProfile = HttpTypes.StoreProduct & {
+  florist_product_profile?: {
+    flower_types?: string[]
+    occasions?: string[]
+    colours?: string[]
+    care_instructions?: string | null
+    seasonal_substitution_notes?: string | null
+    gift_only?: boolean
+  } | null
+}
+
+const floristProfileFields = [
+  "flower_types",
+  "occasions",
+  "colours",
+  "care_instructions",
+  "seasonal_substitution_notes",
+  "gift_only",
+].map((field) => `+florist_product_profile.${field}`)
+
 export const listProducts = async ({
   pageParam = 1,
   queryParams,
   countryCode,
   regionId,
+  includeFloristProfile = false,
 }: {
   pageParam?: number
   queryParams?: ProductListQueryParams
   countryCode?: string
   regionId?: string
+  includeFloristProfile?: boolean
 }): Promise<{
-  response: { products: HttpTypes.StoreProduct[]; count: number }
+  response: { products: StoreProductWithFloristProfile[]; count: number }
   nextPage: number | null
   queryParams?: ProductListQueryParams
 }> => {
@@ -56,12 +78,8 @@ export const listProducts = async ({
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("products")),
-  }
-
   return sdk.client
-    .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
+    .fetch<{ products: StoreProductWithFloristProfile[]; count: number }>(
       `/store/products`,
       {
         method: "GET",
@@ -70,12 +88,14 @@ export const listProducts = async ({
           offset,
           region_id: region?.id,
           fields:
-            "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+metadata,+tags,",
+            [
+              "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+metadata,+tags",
+              ...(includeFloristProfile ? floristProfileFields : []),
+            ].join(","),
           ...queryParams,
         },
         headers,
-        next,
-        cache: "force-cache",
+        cache: "no-store",
       }
     )
     .then(({ products, count }) => {
@@ -93,8 +113,7 @@ export const listProducts = async ({
 }
 
 /**
- * This will fetch 100 products to the Next.js cache and sort them based on the sortBy parameter.
- * It will then return the paginated products based on the page and limit parameters.
+ * Fetch up to 100 products for the starter's fallback sort and pagination.
  */
 export const listProductsWithSort = async ({
   page = 0,

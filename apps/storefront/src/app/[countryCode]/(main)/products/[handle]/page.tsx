@@ -1,8 +1,10 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
+import { redirectOrNotFound } from "@lib/data/florist-redirects"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
+import FloristReviews from "@modules/products/components/florist-reviews"
 import { HttpTypes } from "@medusajs/types"
 import { isVariantInStock } from "@lib/util/inventory"
 import {
@@ -16,8 +18,7 @@ type Props = {
   params: Promise<{ countryCode: string; handle: string }>
 }
 
-export const dynamic = "force-static"
-export const revalidate = 60
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
@@ -34,7 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }).then(({ response }) => response.products[0])
 
   if (!product) {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/products/${handle}`)
   }
 
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
@@ -113,11 +114,12 @@ export default async function ProductPage(props: Props) {
 
   const pricedProduct = await listProducts({
     countryCode: params.countryCode,
+    includeFloristProfile: true,
     queryParams: { handle: params.handle },
   }).then(({ response }) => response.products[0])
 
   if (!pricedProduct) {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/products/${params.handle}`)
   }
 
   const origin = await getSiteOrigin()
@@ -140,6 +142,7 @@ export default async function ProductPage(props: Props) {
         region={region}
         countryCode={params.countryCode}
       />
+      <FloristReviews productId={pricedProduct.id} />
     </>
   )
 }

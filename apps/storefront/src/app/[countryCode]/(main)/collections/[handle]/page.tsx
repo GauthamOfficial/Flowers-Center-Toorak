@@ -1,5 +1,5 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { redirectOrNotFound } from "@lib/data/florist-redirects"
 
 import { getCollectionByHandle } from "@lib/data/collections"
 import { STORE_NAME } from "@lib/store-name"
@@ -23,7 +23,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const collection = await getCollectionByHandle(params.handle)
 
   if (!collection) {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/collections/${params.handle}`)
   }
 
   const metadata = {
@@ -45,7 +45,7 @@ export default async function CollectionPage(props: Props) {
   )
 
   if (!collection) {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/collections/${params.handle}`)
   }
 
   return (

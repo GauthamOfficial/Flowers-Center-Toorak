@@ -7,7 +7,6 @@ import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   removeCartId,
@@ -15,6 +14,9 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { getFloristCartHeaders, setFloristCartGrant, setFloristOrderGrant } from "./florist-grant"
+import { listFloristPickupOptions } from "./florist-checkout"
+import { giftRole } from "@lib/util/florist-gift-line"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -34,10 +36,6 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
-
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
@@ -45,8 +43,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
         fields,
       },
       headers,
-      next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -75,6 +72,7 @@ export async function getOrSetCart(countryCode: string) {
     cart = cartResp.cart
 
     await setCartId(cart.id)
+    await setFloristCartGrant(cart.id)
 
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag, { expire: 0 })
@@ -118,10 +116,14 @@ export async function addToCart({
   variantId,
   quantity,
   countryCode,
+  giftVariantIds = [],
+  giftGroupId,
 }: {
   variantId: string
   quantity: number
   countryCode: string
+  giftVariantIds?: string[]
+  giftGroupId?: string
 }) {
   if (!variantId) {
     throw new Error("Missing variant ID when adding to cart")
@@ -135,18 +137,18 @@ export async function addToCart({
 
   const headers = {
     ...(await getAuthHeaders()),
+    ...(await getFloristCartHeaders()),
   }
 
-  await sdk.store.cart
-    .createLineItem(
-      cart.id,
-      {
-        variant_id: variantId,
-        quantity,
-      },
-      {},
-      headers
-    )
+  const added = giftVariantIds.length
+    ? sdk.client.fetch(`/store/florist/carts/${encodeURIComponent(cart.id)}/gifts`, {
+        method: "POST", body: {
+          variant_id: variantId, quantity, group_id: giftGroupId ?? crypto.randomUUID(),
+          gift_variant_ids: giftVariantIds,
+        }, headers,
+      })
+    : sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers)
+  await added
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
@@ -176,6 +178,7 @@ export async function updateLineItem({
 
   const headers = {
     ...(await getAuthHeaders()),
+    ...(await getFloristCartHeaders()),
   }
 
   await sdk.store.cart
@@ -203,10 +206,16 @@ export async function deleteLineItem(lineId: string) {
 
   const headers = {
     ...(await getAuthHeaders()),
+    ...(await getFloristCartHeaders()),
   }
 
-  await sdk.store.cart
-    .deleteLineItem(cartId, lineId, {}, headers)
+  const cart = await retrieveCart(cartId)
+  const grouped = giftRole(cart?.items?.find((item) => item.id === lineId)?.metadata)
+  const removed = grouped ? sdk.client.fetch(
+    `/store/florist/carts/${encodeURIComponent(cartId)}/gifts/${encodeURIComponent(lineId)}`,
+    { method: "DELETE", headers },
+  ) : sdk.store.cart.deleteLineItem(cartId, lineId, {}, headers)
+  await removed
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
@@ -243,6 +252,7 @@ export async function initiatePaymentSession(
 ) {
   const headers = {
     ...(await getAuthHeaders()),
+    ...(await getFloristCartHeaders()),
   }
 
   return sdk.store.payment
@@ -278,112 +288,102 @@ export async function applyPromotions(codes: string[]) {
     .catch(medusaError)
 }
 
-export async function applyGiftCard(code: string) {
-  //   const cartId = getCartId()
-  //   if (!cartId) return "No cartId cookie found"
-  //   try {
-  //     await updateCart(cartId, { gift_cards: [{ code }] }).then(() => {
-  //       revalidateTag("cart")
-  //     })
-  //   } catch (error: any) {
-  //     throw error
-  //   }
-}
-
-export async function removeDiscount(code: string) {
-  // const cartId = getCartId()
-  // if (!cartId) return "No cartId cookie found"
-  // try {
-  //   await deleteDiscount(cartId, code)
-  //   revalidateTag("cart")
-  // } catch (error: any) {
-  //   throw error
-  // }
-}
-
-export async function removeGiftCard(
-  codeToRemove: string,
-  giftCards: any[]
-  // giftCards: GiftCard[]
-) {
-  //   const cartId = getCartId()
-  //   if (!cartId) return "No cartId cookie found"
-  //   try {
-  //     await updateCart(cartId, {
-  //       gift_cards: [...giftCards]
-  //         .filter((gc) => gc.code !== codeToRemove)
-  //         .map((gc) => ({ code: gc.code })),
-  //     }).then(() => {
-  //       revalidateTag("cart")
-  //     })
-  //   } catch (error: any) {
-  //     throw error
-  //   }
-}
-
 export async function submitPromotionForm(
-  currentState: unknown,
+  _currentState: unknown,
   formData: FormData
 ) {
-  const code = formData.get("code") as string
+  const code = formData.get("code")
+  if (typeof code !== "string" || !code.trim()) {
+    return "Enter a promotion code."
+  }
+
   try {
-    await applyPromotions([code])
-  } catch (e: any) {
-    return e.message
+    await applyPromotions([code.trim()])
+  } catch (error) {
+    return error instanceof Error ? error.message : "Could not apply the promotion."
   }
 }
 
-// TODO: Pass a POJO instead of a form entity here
-export async function setAddresses(currentState: unknown, formData: FormData) {
-  try {
-    if (!formData) {
-      throw new Error("No form data found when setting addresses")
-    }
-    const cartId = getCartId()
-    if (!cartId) {
-      throw new Error("No existing cart found when setting addresses")
-    }
-
-    const data = {
-      shipping_address: {
-        first_name: formData.get("shipping_address.first_name"),
-        last_name: formData.get("shipping_address.last_name"),
-        address_1: formData.get("shipping_address.address_1"),
-        address_2: "",
-        company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
-        city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
-        phone: formData.get("shipping_address.phone"),
-      },
-      email: formData.get("email"),
-    } as any
-
-    const sameAsBilling = formData.get("same_as_billing")
-    if (sameAsBilling === "on") data.billing_address = data.shipping_address
-
-    if (sameAsBilling !== "on")
-      data.billing_address = {
-        first_name: formData.get("billing_address.first_name"),
-        last_name: formData.get("billing_address.last_name"),
-        address_1: formData.get("billing_address.address_1"),
-        address_2: "",
-        company: formData.get("billing_address.company"),
-        postal_code: formData.get("billing_address.postal_code"),
-        city: formData.get("billing_address.city"),
-        country_code: formData.get("billing_address.country_code"),
-        province: formData.get("billing_address.province"),
-        phone: formData.get("billing_address.phone"),
-      }
-    await updateCart(data)
-  } catch (e: any) {
-    return e.message
+function readAddress(formData: FormData, prefix: "shipping_address" | "billing_address") {
+  const value = (name: string) => {
+    const field = formData.get(`${prefix}.${name}`)
+    return typeof field === "string" ? field : undefined
   }
 
-  redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
-  )
+  return {
+    first_name: value("first_name"),
+    last_name: value("last_name"),
+    address_1: value("address_1"),
+    address_2: value("address_2"),
+    company: value("company"),
+    postal_code: value("postal_code"),
+    city: value("city"),
+    country_code: value("country_code"),
+    province: value("province"),
+    phone: value("phone"),
+  }
+}
+
+export async function setAddresses(_currentState: unknown, formData: FormData) {
+  const shippingAddress = readAddress(formData, "shipping_address")
+  const email = formData.get("email")
+  const countryCode = shippingAddress.country_code?.toLowerCase()
+  if (!countryCode || !/^[a-z]{2}$/.test(countryCode) || typeof email !== "string") {
+    return "Enter your email and select a shipping country."
+  }
+
+  try {
+    const cart = await retrieveCart()
+    await updateCart({
+      ...(cart?.metadata?.florist_fulfillment === "pickup" && {
+        metadata: { ...cart.metadata, florist_fulfillment: "delivery", florist_pickup_location: null },
+      }),
+      shipping_address: { ...shippingAddress, country_code: countryCode },
+      billing_address: formData.get("same_as_billing") === "on"
+        ? shippingAddress
+        : readAddress(formData, "billing_address"),
+      email,
+    })
+  } catch (error) {
+    return error instanceof Error ? error.message : "Could not save the addresses."
+  }
+
+  redirect(`/${countryCode}/checkout?step=delivery`)
+}
+
+export async function setPickupAddresses(_currentState: unknown, formData: FormData) {
+  const field = (name: string) => String(formData.get(name) ?? "").trim()
+  const collector = {
+    first_name: field("collector.first_name"),
+    last_name: field("collector.last_name"),
+    phone: field("collector.phone"),
+  }
+  const email = field("email")
+  const billing = readAddress(formData, "billing_address")
+  if (!collector.first_name || !collector.last_name || !collector.phone || !email ||
+      !billing.first_name?.trim() || !billing.last_name?.trim() || !billing.address_1?.trim() ||
+      !billing.postal_code?.trim() || !billing.country_code) {
+    return "Enter your collector contact and billing details."
+  }
+
+  let optionId: string
+  try {
+    const [cart, options] = await Promise.all([retrieveCart(), listFloristPickupOptions()])
+    const option = options.find((entry) => entry.location_id === field("pickup_location"))
+    if (!cart || !option) return "The pickup location is no longer available."
+    await updateCart({
+      email, billing_address: billing,
+      shipping_address: { ...option.address, ...collector },
+      metadata: { ...cart.metadata, florist_fulfillment: "pickup", florist_pickup_location: option.location_id },
+    })
+    if (!option.deferred) {
+      await setShippingMethod({ cartId: cart.id, shippingMethodId: option.shipping_option_id })
+    }
+    optionId = option.shipping_option_id
+  } catch (error) {
+    return error instanceof Error ? error.message : "Could not save pickup details."
+  }
+  redirect(`/au/checkout?${new URLSearchParams({ step: "appointment", shipping_option: optionId })}`)
 }
 
 /**
@@ -400,6 +400,7 @@ export async function placeOrder(cartId?: string) {
 
   const headers = {
     ...(await getAuthHeaders()),
+    ...(await getFloristCartHeaders()),
   }
 
   const cartRes = await sdk.store.cart
@@ -418,7 +419,8 @@ export async function placeOrder(cartId?: string) {
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag, { expire: 0 })
 
-    removeCartId()
+    await setFloristOrderGrant(cartRes.order.id)
+    await removeCartId()
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
@@ -458,16 +460,11 @@ export async function listCartOptions() {
   const headers = {
     ...(await getAuthHeaders()),
   }
-  const next = {
-    ...(await getCacheOptions("shippingOptions")),
-  }
-
   return await sdk.client.fetch<{
     shipping_options: HttpTypes.StoreCartShippingOption[]
   }>("/store/shipping-options", {
     query: { cart_id: cartId },
-    next,
     headers,
-    cache: "force-cache",
+    cache: "no-store",
   })
 }

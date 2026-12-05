@@ -1,21 +1,42 @@
-import { STORE_NAME } from "@lib/store-name"
+import Image from "next/image"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Heading } from "@modules/common/components/ui"
-const Hero = () => {
+import editorialPreview from "../../../../../public/florist-editorial-preview.jpg"
+
+export type HeroContent = {
+  title: string
+  description?: string
+  image?: { url: string; alt: string }
+  linkText?: string
+  linkPath?: string
+}
+
+const Hero = ({ content, preview }: { content?: HeroContent; preview: boolean }) => {
   return (
-    <div className="h-[75vh] w-full border-b border-ui-border-base relative bg-ui-bg-subtle">
-      <div className="absolute inset-0 z-10 flex flex-col justify-center items-center text-center small:p-32 gap-6">
-        <Heading
-          level="h1"
-          className="text-3xl leading-10 text-ui-fg-base font-normal"
-        >
-          {STORE_NAME}
-        </Heading>
-        <LocalizedClientLink href="/store" className="underline underline-offset-4">
-          Shop all
+    <section className="florist-hero" aria-labelledby="home-title">
+      <div className="florist-hero-copy">
+        <p className="florist-eyebrow">Flowers Center Toorak</p>
+        <h1 id="home-title" className="florist-display">
+          {content?.title ?? "Flowers for the occasion"}
+        </h1>
+        {content?.description && <p className="florist-intro">{content.description}</p>}
+        <LocalizedClientLink href={content?.linkPath ?? "/store"} className="florist-action">
+          {content?.linkText ?? "Shop all flowers"}
         </LocalizedClientLink>
       </div>
-    </div>
+      {(content?.image || preview) && (
+        <div className="florist-hero-media">
+          <Image
+            src={content?.image?.url ?? editorialPreview}
+            alt={content?.image?.alt ?? "Cream garden roses and plum flowers on a florist’s workbench"}
+            fill
+            sizes="(min-width: 1024px) 58vw, 100vw"
+            className="object-cover"
+            unoptimized={!content?.image}
+            preload
+          />
+        </div>
+      )}
+    </section>
   )
 }
 

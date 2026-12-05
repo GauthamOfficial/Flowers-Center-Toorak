@@ -39,6 +39,7 @@ yarn-error.log*
 *.env.*
 !.env.template
 !.env.example
+!*.env.example
 .npmrc.local
 .netrc
 .aws/

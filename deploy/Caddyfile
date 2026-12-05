@@ -1,0 +1,43 @@
+{
+	email {$TLS_EMAIL}
+}
+
+(common_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+{$STORE_HOST} {
+	import common_headers
+	encode zstd gzip
+	header X-Robots-Tag "{$INDEXING_POLICY}"
+
+	@alternate path /buy /buy/* /ucp /ucp/* /.well-known/ucp /.well-known/ucp/* /*/cart/resume/*
+	respond @alternate 404
+
+	reverse_proxy storefront:8000
+}
+
+{$API_HOST} {
+	import common_headers
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	header Cache-Control "no-store"
+
+	# Admin image uploads are sent one file at a time and are at most 15 MB
+	# before they are converted to WebP. Everything else stays small.
+	@uploads path /admin/uploads
+	@other not path /admin/uploads
+	request_body @uploads {
+		max_size 16MB
+	}
+	request_body @other {
+		max_size 8MB
+	}
+	reverse_proxy medusa-server:9000
+}

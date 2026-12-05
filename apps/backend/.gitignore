@@ -2,6 +2,8 @@
 .env
 .DS_Store
 /uploads
+# Local development uploads from the florist image provider.
+/static
 /node_modules
 yarn-error.log
 

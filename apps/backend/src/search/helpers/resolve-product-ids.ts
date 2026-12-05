@@ -67,6 +67,24 @@ async function productIdsInSalesChannels(
   }
 }
 
+/** The products whose variants use any of these inventory items. */
+async function productsForInventoryItems(
+  query: RemoteQueryFunction,
+  inventoryItemIds: string[],
+): Promise<string[]> {
+  if (!inventoryItemIds.length) {
+    return [];
+  }
+  const { data } = await query.graph({
+    entity: "product_variant_inventory_items",
+    fields: ["variant.product_id"],
+    filters: { inventory_item_id: [...new Set(inventoryItemIds)] },
+  });
+  return [...new Set((data as Record<string, any>[])
+    .map((row) => row.variant?.product_id as string | undefined)
+    .filter((id): id is string => Boolean(id)))];
+}
+
 /**
  * The products an event affects. A product event carries them directly; an
  * event about a variant, option, tag, category or sales channel is mapped to
@@ -82,11 +100,28 @@ export async function resolveProductIds(
     return [];
   }
 
-  const [entity] = event.name.split(".");
   const deleted = event.name.endsWith(".deleted");
+  // Inventory module events are prefixed with the module, for example
+  // `inventory.reservation-item.created`.
+  const parts = event.name.split(".");
+  const entity = parts[0] === "inventory" ? parts[1] : parts[0];
 
   switch (entity) {
+    case "inventory-level":
+    case "reservation-item": {
+      const itemIds = await relatedProductIds(
+        query,
+        entity === "inventory-level" ? "inventory_level" : "reservation_item",
+        ["inventory_item_id"],
+        ids,
+        (row) => [row.inventory_item_id],
+        deleted,
+      );
+      return productsForInventoryItems(query, itemIds);
+    }
     case "product":
+    case "florist-product-profile":
+    case "florist-product-sales":
       return ids;
     case "product-variant":
       return relatedProductIds(

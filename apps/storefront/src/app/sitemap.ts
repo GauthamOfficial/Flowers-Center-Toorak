@@ -1,7 +1,10 @@
 import { sdk } from "@lib/config"
 import { listRegions } from "@lib/data/regions"
 import { getSiteOrigin, listCountryCodes } from "@lib/util/site"
+import { getPublishedPages } from "@lib/data/florist-content"
 import type { MetadataRoute } from "next"
+
+export const dynamic = "force-dynamic"
 
 const STATIC_PATHS = [
   "",
@@ -32,7 +35,7 @@ type Entry = { handle?: string | null; updated_at?: string | Date | null }
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const query = { fields: "handle,updated_at", limit: PAGE_SIZE }
 
-  const [origin, regions, products, categories, collections] = await Promise.all([
+  const [origin, regions, products, categories, collections, content] = await Promise.all([
     getSiteOrigin(),
     listRegions(),
     listAll<Entry>((offset) =>
@@ -50,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .list({ ...query, offset })
         .then((res) => ({ items: res.collections, count: res.count }))
     ),
+    getPublishedPages(),
   ])
 
   const toEntries = (base: string, prefix: string, items: Entry[]) =>
@@ -67,6 +71,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...toEntries(base, "products", products),
       ...toEntries(base, "categories", categories),
       ...toEntries(base, "collections", collections),
+      ...toEntries(base, "pages", content.filter((page) => page.indexable).map((page) => ({
+        handle: page.handle, updated_at: page.published_at,
+      }))),
     ]
   })
 }

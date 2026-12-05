@@ -9,6 +9,7 @@ import {
 import { ProductOptionRow, toOptionValues } from "./helpers/option-values";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
 import { resolveProductIds } from "./helpers/resolve-product-ids";
+import { loadStock } from "./helpers/stock";
 
 const PRODUCT_GRAPH_FIELDS = [
   "id",
@@ -23,6 +24,14 @@ const PRODUCT_GRAPH_FIELDS = [
   "tags.value",
   "options.title",
   "options.values.value",
+  "variants.sku",
+  "variants.id",
+  "variants.manage_inventory",
+  "variants.allow_backorder",
+  "florist_product_profile.flower_types",
+  "florist_product_profile.occasions",
+  "florist_product_profile.colours",
+  "florist_product_profile.curated_groups",
 ];
 
 type ProductRow = {
@@ -38,6 +47,18 @@ type ProductRow = {
   categories?: ({ name?: string | null } | null)[] | null;
   tags?: ({ value?: string | null } | null)[] | null;
   options?: ProductOptionRow[] | null;
+  variants?: ({
+    sku?: string | null;
+    id?: string | null;
+    manage_inventory?: boolean | null;
+    allow_backorder?: boolean | null;
+  } | null)[] | null;
+  florist_product_profile?: {
+    flower_types?: string[];
+    occasions?: string[];
+    colours?: string[];
+    curated_groups?: string[];
+  } | null;
 };
 
 const productFields = search.define({
@@ -51,8 +72,17 @@ const productFields = search.define({
   // Returned on hits only: never filtered, sorted or faceted on.
   thumbnail: search.keyword().retrievable(),
   created_at: search.date().sortable().retrievable(),
+  // Paid, non-cancelled units over the best-seller window. Used only for sorting.
+  units_sold: search.integer().sortable().retrievable(false),
+  // At least one variant can be bought in the product's sales channel. Used by the "In stock only" filter.
+  in_stock: search.boolean().filterable().facetable().retrievable(false),
   category: search.keyword().array().filterable().facetable().retrievable(),
   labels: search.keyword().array().filterable().facetable().retrievable(),
+  flower_types: search.keyword().array().searchable({ weight: 2 }).filterable().facetable().retrievable(),
+  occasions: search.keyword().array().searchable({ weight: 2 }).filterable().facetable().retrievable(),
+  colours: search.keyword().array().filterable().facetable().retrievable(),
+  curated_groups: search.keyword().array().filterable().facetable().retrievable(),
+  sku: search.keyword().array().searchable({ weight: 2 }),
   option_values: search
     .keyword()
     .array()
@@ -70,6 +100,8 @@ type ProductDocument = SearchTypes.InferSearchDocumentType<
 function toDocument(
   product: ProductRow,
   pricing: Parameters<typeof toProductPricing>[0],
+  unitsSold: number,
+  inStock: boolean,
 ): ProductDocument {
   const category = (product.categories ?? [])
     .map((productCategory) => productCategory?.name?.trim())
@@ -90,8 +122,15 @@ function toDocument(
     handle: product.handle ?? null,
     thumbnail: product.thumbnail ?? null,
     created_at: product.created_at ?? null,
+    units_sold: unitsSold,
+    in_stock: inStock,
     category,
     labels,
+    flower_types: product.florist_product_profile?.flower_types ?? [],
+    occasions: product.florist_product_profile?.occasions ?? [],
+    colours: product.florist_product_profile?.colours ?? [],
+    curated_groups: product.florist_product_profile?.curated_groups ?? [],
+    sku: (product.variants ?? []).flatMap((variant) => variant?.sku ? [variant.sku] : []),
     option_values: toOptionValues(product.options),
     ...toProductPricing(pricing),
   };
@@ -108,12 +147,25 @@ const source = {
     rows: ProductRow[],
     context: SearchTypes.SearchIngestionContext,
   ) => {
-    const pricing = await loadPricing(
-      rows.map((row) => row.id),
-      context,
-    );
+    const ids = rows.map((row) => row.id);
+    // Read directly rather than through a product link: a second read-only link
+    // into the florist catalogue module collides with the profile link.
+    const [pricing, { data: sales }, stock] = await Promise.all([
+      loadPricing(ids, context),
+      ids.length
+        ? context.container.query.graph({
+            entity: "florist_product_sales",
+            fields: ["product_id", "units"],
+            filters: { product_id: ids },
+          })
+        : Promise.resolve({ data: [] as { product_id: string; units: number }[] }),
+      loadStock(rows, context.container.query),
+    ]);
+    const units = new Map(sales.map((row) => [row.product_id, row.units]));
 
-    return rows.map((row) => toDocument(row, pricing.get(row.id)));
+    return rows.map((row) =>
+      toDocument(row, pricing.get(row.id), units.get(row.id) ?? 0, stock.get(row.id) ?? false),
+    );
   },
 };
 
@@ -129,6 +181,8 @@ const source = {
  * TODO: upsertVariantPricesWorkflow emits nothing when called directly.
  */
 const PRODUCT_EVENTS = [
+  "florist-product-profile.updated",
+  "florist-product-sales.updated",
   "product.created",
   "product.updated",
   "product.deleted",
@@ -145,6 +199,14 @@ const PRODUCT_EVENTS = [
   "product-category.updated",
   "product-category.deleted",
   "sales-channel.deleted",
+  // Stock changes: levels, and reservations, which change available quantity
+  // without touching the level.
+  "inventory.inventory-level.created",
+  "inventory.inventory-level.updated",
+  "inventory.inventory-level.deleted",
+  "inventory.reservation-item.created",
+  "inventory.reservation-item.updated",
+  "inventory.reservation-item.deleted",
 ];
 
 export default defineSearchIndex({

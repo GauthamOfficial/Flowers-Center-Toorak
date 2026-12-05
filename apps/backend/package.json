@@ -17,9 +17,12 @@
     "start": "medusa start",
     "dev": "medusa develop",
     "lint": "medusa lint",
-    "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
-    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
-    "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit"
+    "typecheck": "tsc --noEmit",
+    "seed": "medusa exec ./src/scripts/seed-au-demo.ts",
+    "test": "pnpm run test:unit",
+    "test:integration:http": "node scripts/run-tests.cjs integration:http",
+    "test:integration:modules": "node scripts/run-tests.cjs integration:modules",
+    "test:unit": "node scripts/run-tests.cjs unit"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.23.1",
@@ -34,6 +37,7 @@
     "@tanstack/react-query": "5.107.1",
     "react-i18next": "18.0.1",
     "react-router-dom": "7.18.5",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -6,13 +6,14 @@ import Divider from "@modules/common/components/divider"
 
 type ShippingDetailsProps = {
   order: HttpTypes.StoreOrder
+  pickup?: boolean
 }
 
-const ShippingDetails = ({ order }: ShippingDetailsProps) => {
+const ShippingDetails = ({ order, pickup }: ShippingDetailsProps) => {
   return (
     <div>
       <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
-        Delivery
+        {pickup ? "Pickup" : "Delivery"}
       </Heading>
       <div className="flex items-start gap-x-8">
         <div
@@ -20,12 +21,15 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           data-testid="shipping-address-summary"
         >
           <Text className="txt-medium-plus text-ui-fg-base mb-1">
-            Shipping Address
+            {pickup ? "Pickup location" : "Shipping address"}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.first_name}{" "}
             {order.shipping_address?.last_name}
           </Text>
+          {order.shipping_address?.company && (
+            <Text className="txt-medium text-ui-fg-subtle">{order.shipping_address.company}</Text>
+          )}
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.address_1}{" "}
             {order.shipping_address?.address_2}
@@ -43,7 +47,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           className="flex flex-col w-1/3 "
           data-testid="shipping-contact-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Contact</Text>
+          <Text className="txt-medium-plus text-ui-fg-base mb-1">{pickup ? "Collector contact" : "Contact"}</Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.phone}
           </Text>

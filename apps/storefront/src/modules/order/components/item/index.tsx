@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { Table, Text } from "@modules/common/components/ui"
+import { giftRole } from "@lib/util/florist-gift-line"
 
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
@@ -28,6 +29,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
           {item.product_title}
         </Text>
         <LineItemOptions variant={item.variant} data-testid="product-variant" />
+        {giftRole(item.metadata) === "gift" && <Text className="mt-1 text-xs">Gift add-on</Text>}
       </Table.Cell>
 
       <Table.Cell className="!pr-0">

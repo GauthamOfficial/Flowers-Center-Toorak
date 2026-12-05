@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
-const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "dk"
+const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "au"
 
 const regionMapCache = {
   regionMap: new Map<string, HttpTypes.StoreRegion>(),
@@ -15,7 +15,7 @@ async function getRegionMap(cacheId: string) {
 
   if (!BACKEND_URL) {
     throw new Error(
-      "Middleware.ts: Error fetching regions. Did you set up regions in your Medusa Admin and define a NEXT_PUBLIC_MEDUSA_BACKEND_URL environment variable."
+      "Configure Medusa regions and NEXT_PUBLIC_MEDUSA_BACKEND_URL before serving the storefront."
     )
   }
 
@@ -23,7 +23,7 @@ async function getRegionMap(cacheId: string) {
     !regionMap.keys().next().value ||
     regionMapUpdated < Date.now() - 3600 * 1000
   ) {
-    // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
+    // Region selection needs only the public Store API.
     const response = await fetch(`${BACKEND_URL}/store/regions`, {
       method: "GET",
       headers: {
@@ -85,10 +85,17 @@ async function getCountryCode(
 }
 
 /**
- * Middleware to handle region selection.
+ * Resolve the storefront region and restrict alternate checkout routes for the florist channel.
  */
-export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.includes(".")) {
+export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  const alternateCheckout = /^\/(?:buy|ucp|\.well-known\/ucp)(?:\/|$)|^\/[a-z]{2}\/cart\/resume(?:\/|$)/i
+  if (alternateCheckout.test(path)) {
+    return process.env.FLORIST_CHECKOUT_SALES_CHANNEL_ID
+      ? new NextResponse(null, { status: 404 })
+      : NextResponse.next()
+  }
+  if (path.includes(".")) {
     return NextResponse.next()
   }
 
@@ -128,6 +135,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|ucp|buy|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
   ],
 }

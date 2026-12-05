@@ -379,3 +379,58 @@ export const updateCustomerAddress = async (
       return { success: false, error: err.toString() }
     })
 }
+
+export type PasswordResetState = { ok: boolean; message: string } | null
+
+// The backend has no password policy of its own, so the storefront sets a minimum.
+const minimumPasswordLength = 8
+
+/**
+ * Asks Medusa to email a reset link. The reply is the same whether or not an
+ * account exists, so the form cannot be used to discover customers.
+ */
+export async function requestPasswordReset(
+  _currentState: PasswordResetState,
+  formData: FormData
+): Promise<PasswordResetState> {
+  const email = String(formData.get("email") ?? "").trim()
+  if (!email || email.length > 200 || !email.includes("@")) {
+    return { ok: false, message: "Enter the email address you use to sign in." }
+  }
+  try {
+    await sdk.auth.resetPassword("customer", "emailpass", { identifier: email })
+  } catch {
+    // Same reply as success: errors here must not reveal whether the account exists.
+  }
+  return {
+    ok: true,
+    message:
+      "If an account uses that email, we have sent a link to reset the password. The link works for 15 minutes.",
+  }
+}
+
+/** Sets a new password with the token from the reset email. */
+export async function completePasswordReset(
+  token: string,
+  password: string,
+  confirmation: string
+): Promise<PasswordResetState> {
+  if (!token || token.length > 4000) {
+    return { ok: false, message: "This link is incomplete. Request a new reset email." }
+  }
+  if (password.length < minimumPasswordLength || password.length > 200) {
+    return { ok: false, message: `Use at least ${minimumPasswordLength} characters.` }
+  }
+  if (password !== confirmation) {
+    return { ok: false, message: "The two passwords do not match." }
+  }
+  try {
+    await sdk.auth.updateProvider("customer", "emailpass", { password }, token)
+  } catch {
+    return {
+      ok: false,
+      message: "This link has expired or has already been used. Request a new reset email.",
+    }
+  }
+  return { ok: true, message: "Your password has been changed. You can now sign in." }
+}

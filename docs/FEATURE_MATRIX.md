@@ -1,6 +1,6 @@
 # Feature matrix
 
-Status reflects Phase 00 inspection. **Starter** means relevant code or native capability exists in the pinned baseline. **Extend** means the business requirement needs changes. **New** means a custom module, app surface or infrastructure deliverable is required. **Gated** means an explicit business decision controls availability. A starter feature does not count as a passed acceptance requirement.
+The main table records the Phase 00 audit and target design. **Starter** identifies pinned native capability, **Extend** identifies changes to an existing capability, **New** identifies new project code or infrastructure and **Gated** identifies a business decision. Current evidence is summarized below and detailed in the [test report](TEST_REPORT.md).
 
 Paths are planned unless specifically marked as observed. `B` = `apps/backend/src`, `S` = `apps/storefront/src`. Native schema ownership and proposed migrations are detailed in [Database architecture](DATABASE_ARCHITECTURE.md). Acceptance IDs refer to PRD §17.
 
@@ -34,3 +34,14 @@ Paths are planned unless specifically marked as observed. `B` = `apps/backend/sr
 | §16 | **New.** Hostinger Compose, CI, immutable images, TLS, worker/Redis, staging, backups, restore and runbook. | `deploy/`, `.github/workflows/`, `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`; PostgreSQL, Redis, Caddy, storage/email. One-shot migration. | T22 and recovery/payment reconciliation rehearsal. P7/P8. |
 
 Scope boundaries, launch conditions and proof gates are tracked in [Decisions](DECISIONS.md) and [Roadmap](ROADMAP.md). The [implementation plan](IMPLEMENTATION_PLAN.md) records cross-cutting phase work and contractual enforcement.
+
+Phase 01 evidence covers the AU/AUD native checkout, the owner-managed florist profile and its public projection, typed merchandising labels, and native gift variant references. These are the foundation portions of SF-02 through SF-04, AD-02 and PAY-01 through PAY-02. Full acceptance remains subject to subsequent slices and the Stripe test account proof. [Progress](PROGRESS.md) · [Commerce boundaries](COMMERCE_BOUNDARIES.md)
+
+| PRD | Current local scope | Material gaps |
+|---|---|---|
+| SF-01–SF-05 | Branded home and navigation, taxonomy and SKU search, product profiles, native AU catalogue, quoted delivery and pickup, separate recipient or collector, linked gifts, gift card and anonymous sender, scoped ownership, confirmation and reviews. | Merchant-editable navigation and complete home block inventory, stock filters and quick view, and account and support acceptance. |
+| FL-01–FL-04 | Service rules, draft quote previews and date overrides, Melbourne availability, calculated native shipping and pickup, concurrent slot holds, single-location inventory validation, booking calendar, owner preparation sheets, delivery labels, product CSV and audited slot release after cancellation. | Multiple-location checkout, courier handoff and automatic payment-exception compensation. Rescheduling is implemented. |
+| AD-01–AD-04 | Native Admin plus product profiles, calendar, operations summary, CMS/editorial publishing, enquiries and review moderation. | Approved staff roles, native price and refund audit (Enterprise) and bulk catalogue tools. Reports, florist audit records, redirects, the WebP media library, site settings and navigation are implemented. |
+| CT-01–CT-03 | Published content, journal, metadata and request-time sitemap, enquiry intake and status, verified reviews, newsletter opt-in confirmation and unsubscribe. | Approved commerce content, managed navigation, service routing, real email delivery and campaign tools. |
+| PAY-01–PAY-02 | Native AUD order and replay proof, Stripe test configuration and full-capture confirmation. | Merchant Stripe contract tests, retry and refund reconciliation, and approved GST, terms and policies. |
+| Security and Hostinger | Scoped grants, order authorization, preview boundaries, images/Compose/CI, reverse proxy configuration and recovery scripts. | Full native access audit, performance/accessibility, staging images and restore proof on the target platform. |

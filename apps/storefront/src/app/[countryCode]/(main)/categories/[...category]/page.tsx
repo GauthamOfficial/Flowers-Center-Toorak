@@ -1,5 +1,5 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { redirectOrNotFound } from "@lib/data/florist-redirects"
 
 import { getCategoryByHandle } from "@lib/data/categories"
 import { STORE_NAME } from "@lib/store-name"
@@ -35,7 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       },
     }
   } catch {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/categories/${params.category.join("/")}`)
   }
 }
 
@@ -48,7 +48,7 @@ export default async function CategoryPage(props: Props) {
   const productCategory = await getCategoryByHandle(params.category)
 
   if (!productCategory) {
-    notFound()
+    return redirectOrNotFound(params.countryCode, `/categories/${params.category.join("/")}`)
   }
 
   return (

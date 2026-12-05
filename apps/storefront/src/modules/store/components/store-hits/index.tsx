@@ -7,6 +7,7 @@ import { useHits, useInstantSearch } from "react-instantsearch"
 import useSearchSettled from "@lib/hooks/use-search-settled"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text } from "@modules/common/components/ui"
+import QuickView from "@modules/products/components/quick-view"
 import Thumbnail from "@modules/products/components/thumbnail"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import SearchPagination from "./pagination"
@@ -78,7 +79,7 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
         >
           {items.map((hit) =>
             hit.handle ? (
-              <li key={hit.objectID}>
+              <li key={hit.objectID} className="group relative">
                 <LocalizedClientLink
                   href={`/products/${hit.handle}`}
                   className="group"
@@ -96,6 +97,9 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
                     </div>
                   </div>
                 </LocalizedClientLink>
+                <div className="mt-2 small:absolute small:inset-x-3 small:top-3 small:mt-0">
+                  <QuickView handle={hit.handle} title={hit.title ?? "Product"} />
+                </div>
               </li>
             ) : null
           )}
