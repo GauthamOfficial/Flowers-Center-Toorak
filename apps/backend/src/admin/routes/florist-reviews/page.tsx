@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { Star } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -46,5 +47,5 @@ const FloristReviews = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Product reviews" })
+export const config = defineRouteConfig({ label: "Product reviews", icon: Star })
 export default FloristReviews

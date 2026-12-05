@@ -106,12 +106,15 @@ export default async function Home(props: {
         linkPath: hero.link?.path,
       }} />
       {products.length > 0 && (
-        <section className="content-container py-14 sm:py-20" aria-labelledby="home-catalogue-title">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <h2 id="home-catalogue-title" className="florist-heading">Shop flowers and gifts</h2>
-            <LocalizedClientLink href="/store" className="underline underline-offset-4">View all</LocalizedClientLink>
+        <section className="content-container florist-section" aria-labelledby="home-catalogue-title">
+          <div className="florist-section-head">
+            <div className="flex flex-col gap-4">
+              <p className="florist-eyebrow">The collection</p>
+              <h2 id="home-catalogue-title" className="florist-heading">Flowers &amp; <em>gifts</em></h2>
+            </div>
+            <LocalizedClientLink href="/store" className="florist-link">View all</LocalizedClientLink>
           </div>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-8 lg:grid-cols-4">
             {products.map((product) => (
               <li key={product.id}>
                 <ProductPreview product={product} region={region} isFeatured />

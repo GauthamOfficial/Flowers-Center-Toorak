@@ -1,0 +1,155 @@
+/*
+ * Admin theme matching the storefront ("editorial atelier", see
+ * apps/storefront/src/styles/florist.css): warm ivory surfaces, botanical green
+ * actions and focus, Cormorant Garamond for page titles. Body text stays in
+ * Inter for dense tables. Applies to the light theme only; dark mode is unchanged.
+ */
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+
+:root:not(.dark) {
+  --florist-green: #2f3e33;
+  --florist-green-deep: #222e26;
+  --florist-brass: #a88a5a;
+  --florist-display: "Cormorant Garamond", Georgia, serif;
+
+  --bg-base: rgba(255, 253, 249, 1);
+  --bg-base-hover: rgba(250, 247, 242, 1);
+  --bg-base-pressed: rgba(243, 238, 230, 1);
+  --bg-subtle: rgba(248, 244, 237, 1);
+  --bg-subtle-hover: rgba(242, 236, 227, 1);
+  --bg-subtle-pressed: rgba(236, 229, 218, 1);
+  --bg-component: rgba(248, 244, 237, 1);
+  --bg-component-hover: rgba(242, 236, 227, 1);
+  --bg-component-pressed: rgba(236, 229, 218, 1);
+  --bg-field: rgba(255, 253, 249, 1);
+  --bg-field-hover: rgba(250, 247, 242, 1);
+  --bg-field-component: rgba(255, 253, 249, 1);
+  --bg-field-component-hover: rgba(250, 247, 242, 1);
+  --bg-highlight: rgba(234, 240, 233, 1);
+  --bg-highlight-hover: rgba(223, 232, 221, 1);
+  --bg-interactive: rgba(47, 62, 51, 1);
+
+  --fg-base: rgba(31, 31, 28, 1);
+  --fg-subtle: rgba(80, 76, 70, 1);
+  --fg-muted: rgba(116, 110, 101, 1);
+  --fg-interactive: rgba(47, 62, 51, 1);
+  --fg-interactive-hover: rgba(34, 46, 38, 1);
+
+  --border-base: rgba(229, 221, 209, 1);
+  --border-strong: rgba(210, 199, 183, 1);
+  --border-interactive: rgba(47, 62, 51, 1);
+  --border-menu-top: rgba(229, 221, 209, 1);
+
+  --button-inverted: rgba(47, 62, 51, 1);
+  --button-inverted-hover: rgba(34, 46, 38, 1);
+  --button-inverted-pressed: rgba(28, 38, 31, 1);
+  --contrast-bg-base: rgba(34, 46, 38, 1);
+  --contrast-bg-base-hover: rgba(47, 62, 51, 1);
+
+  --borders-focus: 0 0 0 1px rgba(255, 253, 249, 1), 0 0 0 3px rgba(47, 62, 51, .45);
+  --borders-interactive-with-active: 0 0 0 4px rgba(47, 62, 51, .15), 0 0 0 1px rgba(47, 62, 51, 1);
+  --borders-interactive-with-focus: 0 0 0 1px rgba(47, 62, 51, 1), 0 0 0 2px rgba(255, 253, 249, 1), 0 0 0 4px rgba(47, 62, 51, .45);
+  --buttons-inverted: 0 0.75px 0 0 rgba(255, 255, 255, .15) inset, 0 1px 2px 0 rgba(34, 46, 38, .35), 0 0 0 1px rgba(34, 46, 38, 1);
+  --buttons-inverted-focus: 0 0 0 1px rgba(34, 46, 38, 1), 0 0 0 2px rgba(255, 253, 249, 1), 0 0 0 4px rgba(47, 62, 51, .45);
+}
+
+/* Page titles in the display serif, as on the storefront. */
+:root:not(.dark) main h1 {
+  font-family: var(--florist-display);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -.005em;
+}
+
+/* Brand panel on the Admin login page. */
+.florist-admin-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .5rem;
+  text-align: center;
+}
+.florist-admin-brand strong {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--fg-base);
+}
+.florist-admin-brand span {
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--florist-brass, #a88a5a);
+}
+
+/* Dark mode: the same botanical accents on warm charcoal surfaces. */
+.dark {
+  --bg-base: rgba(29, 31, 28, 1);
+  --bg-base-hover: rgba(36, 39, 35, 1);
+  --bg-subtle: rgba(23, 25, 22, 1);
+  --bg-subtle-hover: rgba(31, 34, 30, 1);
+  --bg-component: rgba(36, 39, 35, 1);
+  --bg-component-hover: rgba(44, 47, 42, 1);
+  --bg-field: rgba(36, 39, 35, 1);
+  --bg-field-hover: rgba(44, 47, 42, 1);
+  --bg-highlight: rgba(43, 55, 45, 1);
+  --bg-interactive: rgba(143, 168, 138, 1);
+  --fg-base: rgba(244, 239, 231, 1);
+  --fg-subtle: rgba(200, 193, 182, 1);
+  --fg-muted: rgba(154, 148, 138, 1);
+  --fg-interactive: rgba(163, 187, 157, 1);
+  --fg-interactive-hover: rgba(186, 206, 180, 1);
+  --border-base: rgba(52, 56, 50, 1);
+  --border-strong: rgba(68, 73, 65, 1);
+  --border-interactive: rgba(143, 168, 138, 1);
+  --button-inverted: rgba(61, 82, 66, 1);
+  --button-inverted-hover: rgba(72, 96, 78, 1);
+  --button-inverted-pressed: rgba(54, 73, 59, 1);
+  --borders-interactive-with-active: 0 0 0 4px rgba(143, 168, 138, .2), 0 0 0 1px rgba(143, 168, 138, 1);
+  --borders-interactive-with-focus: 0 0 0 1px rgba(143, 168, 138, 1), 0 0 0 2px rgba(29, 31, 28, 1), 0 0 0 4px rgba(143, 168, 138, .5);
+  --borders-focus: 0 0 0 1px rgba(29, 31, 28, 1), 0 0 0 3px rgba(143, 168, 138, .5);
+}
+.dark main h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+/* Login: the brand panel replaces Medusa's logo and heading (the login card's first two children). */
+div:has(> div > .florist-admin-brand) > div:nth-child(-n + 2) { display: none; }
+.florist-admin-brand p {
+  margin-top: .6rem;
+  font-size: .8rem;
+  color: var(--fg-subtle);
+}
+
+/* Required fields stay neutral until someone has typed in them. */
+input:invalid:placeholder-shown,
+textarea:invalid:placeholder-shown {
+  box-shadow: var(--borders-base) !important;
+}
+
+/* File pickers in the florist pages, styled like secondary buttons. */
+input[type="file"] {
+  font-size: .8rem;
+  color: var(--fg-subtle);
+}
+input[type="file"]::file-selector-button {
+  margin-right: .75rem;
+  padding: .4rem .9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-base);
+  color: var(--fg-base);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+input[type="file"]::file-selector-button:hover { background: var(--bg-subtle-hover); }

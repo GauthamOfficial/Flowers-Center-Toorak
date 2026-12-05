@@ -111,10 +111,13 @@ const CartDropdown = ({
       <Popover className="relative h-full">
         <PopoverButton className="h-full">
           <LocalizedClientLink
-            className="hover:text-ui-fg-base"
+            className="florist-nav-link inline-flex items-center gap-2"
             href="/cart"
             data-testid="nav-cart-link"
-          >{`Cart (${totalItems})`}</LocalizedClientLink>
+            aria-label={`Cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`}
+          >
+            <span className="hidden small:inline">Cart</span> <span className="florist-cart-count">{totalItems}</span>
+          </LocalizedClientLink>
         </PopoverButton>
         <Transition
           show={cartDropdownOpen}
@@ -128,11 +131,11 @@ const CartDropdown = ({
         >
           <PopoverPanel
             static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-white border-x border-b border-gray-200 w-[420px] text-ui-fg-base"
+            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-[var(--florist-porcelain)] border border-[var(--florist-border)] shadow-[0_24px_60px_-30px_rgba(31,31,28,.35)] w-[420px] text-ui-fg-base"
             data-testid="nav-cart-dropdown"
           >
             <div className="p-4 flex items-center justify-center">
-              <h3 className="text-large-semi">Cart</h3>
+              <h3 className="florist-title">Your cart</h3>
             </div>
             {cartState && cartState.items?.length ? (
               <>
@@ -236,7 +239,7 @@ const CartDropdown = ({
             ) : (
               <div>
                 <div className="flex py-16 flex-col gap-y-4 items-center justify-center">
-                  <div className="bg-gray-900 text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-white">
+                  <div className="bg-[var(--florist-green)] text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-[var(--florist-porcelain)]">
                     <span>0</span>
                   </div>
                   <span>Your shopping bag is empty.</span>

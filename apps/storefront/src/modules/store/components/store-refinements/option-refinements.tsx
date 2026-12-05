@@ -96,7 +96,7 @@ const OptionRefinements = () => {
             <Accordion.Header>
               <Accordion.Trigger className="flex w-full items-center justify-between py-3 text-left">
                 <div className="flex items-center gap-2">
-                  <span className="txt-compact-small-plus text-ui-fg-base">
+                  <span className="florist-filter-heading">
                     {group.title}
                   </span>
                   <span className="txt-compact-small-plus text-ui-fg-muted">

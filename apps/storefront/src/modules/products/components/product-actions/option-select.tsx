@@ -25,7 +25,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
 
   return (
     <fieldset className="flex flex-col gap-y-3" disabled={disabled}>
-      <legend className="text-sm mb-3">Select {title}</legend>
+      <legend className="florist-footer-heading !text-[var(--florist-muted)] mb-3">{title}</legend>
       <div
         className="flex flex-wrap justify-between gap-2"
         data-testid={dataTestId}
@@ -46,10 +46,10 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
               <label
                 htmlFor={id}
                 className={clx(
-                  "flex items-center justify-center cursor-pointer border-ui-border-base bg-ui-bg-subtle border text-small-regular h-10 rounded-rounded p-2 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
+                  "flex items-center justify-center cursor-pointer border h-12 px-3 text-[0.78rem] uppercase tracking-[0.14em] transition-colors duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--florist-green)] peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed",
                   {
-                    "border-ui-border-interactive": v === current,
-                    "hover:shadow-elevation-card-rest transition-shadow ease-in-out duration-150":
+                    "border-[var(--florist-green)] bg-[var(--florist-green)] text-[var(--florist-porcelain)]": v === current,
+                    "border-[var(--florist-border)] bg-[var(--florist-porcelain)] hover:border-[var(--florist-ink)]":
                       v !== current,
                   }
                 )}

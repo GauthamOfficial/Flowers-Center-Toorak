@@ -74,7 +74,7 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
         </Text>
       ) : (
         <ul
-          className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8"
+          className="grid grid-cols-2 w-full small:grid-cols-3 gap-x-4 gap-y-12 small:gap-x-8 small:gap-y-16"
           data-testid="products-list"
         >
           {items.map((hit) =>
@@ -85,19 +85,16 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
                   className="group"
                 >
                   <div data-testid="product-wrapper">
-                    <Thumbnail thumbnail={hit.thumbnail} size="full" />
-                    <div className="flex txt-compact-medium mt-4 justify-between">
-                      <Text
-                        className="text-ui-fg-subtle"
-                        data-testid="product-title"
-                      >
+                    <Thumbnail thumbnail={hit.thumbnail} size="full" alt={hit.title ?? ""} />
+                    <div className="mt-5 flex flex-col gap-1.5">
+                      <Text className="florist-card-title" data-testid="product-title">
                         {hit.title}
                       </Text>
                       <HitPrice hit={hit} currencyCode={currencyCode} />
                     </div>
                   </div>
                 </LocalizedClientLink>
-                <div className="mt-2 small:absolute small:inset-x-3 small:top-3 small:mt-0">
+                <div className="mt-3 small:absolute small:inset-x-4 small:bottom-[6.5rem] small:mt-0">
                   <QuickView handle={hit.handle} title={hit.title ?? "Product"} />
                 </div>
               </li>

@@ -15,7 +15,7 @@ const ForgotPassword = ({ setCurrentView }: Props) => {
 
   return (
     <div className="max-w-sm w-full flex flex-col items-center" data-testid="forgot-password-page">
-      <h1 className="text-large-semi uppercase mb-6">Reset your password</h1>
+      <h1 className="florist-heading !text-[2.6rem] mb-4">Reset your password</h1>
       <p className="text-center text-base-regular text-ui-fg-base mb-8">
         Enter the email address you use to sign in and we will email you a link to choose a new password.
       </p>

@@ -38,7 +38,7 @@ export default function QuickView({ handle, title }: { handle: string; title: st
       <button
         type="button"
         onClick={show}
-        className="w-full border border-ui-border-base bg-white/90 px-3 py-2 text-small-regular hover:bg-white focus-visible:opacity-100 small:opacity-0 small:group-hover:opacity-100 small:group-focus-within:opacity-100"
+        className="w-full border border-[var(--florist-border)] bg-[rgba(255,253,249,.94)] px-3 py-2.5 text-[0.7rem] font-medium uppercase tracking-[0.18em] backdrop-blur transition-all duration-300 hover:bg-[var(--florist-green)] hover:text-[var(--florist-porcelain)] focus-visible:opacity-100 small:translate-y-2 small:opacity-0 small:group-hover:translate-y-0 small:group-hover:opacity-100 small:group-focus-within:translate-y-0 small:group-focus-within:opacity-100"
         aria-haspopup="dialog"
         aria-label={`Quick view: ${title}`}
         data-testid="quick-view-button"
@@ -48,7 +48,7 @@ export default function QuickView({ handle, title }: { handle: string; title: st
       <Modal isOpen={open} close={() => setOpen(false)} size="large" data-testid="quick-view-modal">
         <div className="overflow-y-auto">
           <div className="mb-4 flex items-start justify-between gap-4">
-            <h2 className="text-xl-semi">{data?.product.title ?? title}</h2>
+            <h2 className="florist-title text-2xl">{data?.product.title ?? title}</h2>
             <button type="button" onClick={() => setOpen(false)} className="underline text-small-regular" aria-label="Close quick view">
               Close
             </button>

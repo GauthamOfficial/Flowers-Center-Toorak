@@ -1,8 +1,6 @@
-import { Container, clx } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
 import Image from "next/image"
 import React from "react"
-
-import PlaceholderImage from "@modules/common/icons/placeholder-image"
 
 type ThumbnailProps = {
   thumbnail?: string | null
@@ -14,11 +12,11 @@ type ThumbnailProps = {
   "data-testid"?: string
 }
 
+/** Product image in a linen frame with a slow zoom on hover. Portrait 4:5 unless square. */
 const Thumbnail: React.FC<ThumbnailProps> = ({
   thumbnail,
   images,
   size = "small",
-  isFeatured,
   className,
   alt = "",
   "data-testid": dataTestid,
@@ -26,47 +24,52 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   const initialImage = thumbnail || images?.[0]?.url
 
   return (
-    <Container
+    <div
       className={clx(
-        "relative w-full overflow-hidden p-4 bg-ui-bg-subtle shadow-elevation-card-rest rounded-large group-hover:shadow-elevation-card-hover transition-shadow ease-in-out duration-150",
-        className,
+        "florist-card-media",
         {
-          "aspect-[11/14]": isFeatured,
-          "aspect-[9/16]": !isFeatured && size !== "square",
-          "aspect-[1/1]": size === "square",
+          "!aspect-square": size === "square",
           "w-[180px]": size === "small",
           "w-[290px]": size === "medium",
           "w-[440px]": size === "large",
-          "w-full": size === "full",
-        }
+          "w-full": size === "full" || size === "square",
+        },
+        className
       )}
       data-testid={dataTestid}
     >
-      <ImageOrPlaceholder image={initialImage} size={size} alt={alt} />
-    </Container>
-  )
-}
-
-const ImageOrPlaceholder = ({
-  image,
-  size,
-  alt,
-}: Pick<ThumbnailProps, "size" | "alt"> & { image?: string }) => {
-  return image ? (
-    <Image
-      src={image}
-      alt={alt ?? ""}
-      className="absolute inset-0 object-cover object-center"
-      draggable={false}
-      quality={50}
-      sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
-      fill
-    />
-  ) : (
-    <div className="w-full h-full absolute inset-0 flex items-center justify-center">
-      <PlaceholderImage size={size === "small" ? 16 : 24} />
+      {initialImage ? (
+        <Image
+          src={initialImage}
+          alt={alt ?? ""}
+          className="absolute inset-0 object-cover object-center"
+          draggable={false}
+          quality={70}
+          sizes="(max-width: 576px) 50vw, (max-width: 992px) 33vw, 25vw"
+          fill
+        />
+      ) : (
+        <BotanicalPlaceholder />
+      )}
     </div>
   )
 }
+
+/** Shown until the florist adds a photo: a quiet line drawing rather than a broken-image icon. */
+export const BotanicalPlaceholder = () => (
+  <div className="florist-placeholder" aria-hidden="true">
+    <svg viewBox="0 0 120 160" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+      <path d="M60 158V62" />
+      <path d="M60 120c-14-4-24-14-27-28 14 2 24 11 27 28Z" />
+      <path d="M60 104c13-5 22-15 24-29-13 3-22 13-24 29Z" />
+      <circle cx="60" cy="40" r="12" />
+      <path d="M60 28c-6-10-2-22 0-26 2 4 6 16 0 26Z" />
+      <path d="M48 40c-11-2-19 4-22 7 4 2 14 5 22-7Z" />
+      <path d="M72 40c11-2 19 4 22 7-4 2-14 5-22-7Z" />
+      <path d="M52 50c-7 8-6 17-5 21 4-2 10-9 5-21Z" />
+      <path d="M68 50c7 8 6 17 5 21-4-2-10-9-5-21Z" />
+    </svg>
+  </div>
+)
 
 export default Thumbnail

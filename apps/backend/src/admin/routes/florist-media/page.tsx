@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { Photo } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Text } from "@medusajs/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
@@ -53,5 +54,5 @@ const FloristMedia = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Media library" })
+export const config = defineRouteConfig({ label: "Media library", icon: Photo })
 export default FloristMedia

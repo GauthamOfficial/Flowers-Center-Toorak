@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { PencilSquare } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Text, Textarea } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -314,5 +315,5 @@ const FloristContent = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Storefront content" })
+export const config = defineRouteConfig({ label: "Storefront content", icon: PencilSquare })
 export default FloristContent

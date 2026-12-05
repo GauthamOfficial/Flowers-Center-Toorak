@@ -1,23 +1,12 @@
-import { Heading, Text } from "@modules/common/components/ui"
-
-import InteractiveLink from "@modules/common/components/interactive-link"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const EmptyCartMessage = () => {
   return (
-    <div className="py-48 px-2 flex flex-col justify-center items-start" data-testid="empty-cart-message">
-      <Heading
-        level="h1"
-        className="flex flex-row text-3xl-regular gap-x-2 items-baseline"
-      >
-        Cart
-      </Heading>
-      <Text className="text-base-regular mt-4 mb-6 max-w-[32rem]">
-        You don&apos;t have anything in your cart. Let&apos;s change that, use
-        the link below to start browsing our products.
-      </Text>
-      <div>
-        <InteractiveLink href="/store">Explore products</InteractiveLink>
-      </div>
+    <div className="flex flex-col items-start gap-5 py-24 small:py-36" data-testid="empty-cart-message">
+      <p className="florist-eyebrow">Your cart</p>
+      <h1 className="florist-heading">Nothing here <em>yet</em></h1>
+      <p className="florist-intro">Browse seasonal bouquets and arrangements, then choose a delivery or pickup date at checkout.</p>
+      <LocalizedClientLink href="/store" className="florist-action mt-2">Shop flowers</LocalizedClientLink>
     </div>
   )
 }

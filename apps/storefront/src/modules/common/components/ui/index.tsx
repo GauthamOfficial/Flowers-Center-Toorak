@@ -42,9 +42,11 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(
       <Component
         ref={ref}
         className={clsx(
-          "font-semibold",
-          Component === "h1" && "text-3xl",
-          Component === "h2" && "text-2xl",
+          // Page and section titles use the display serif; smaller headings stay in the text face.
+          (Component === "h1" || Component === "h2") && "font-serif font-normal tracking-[-0.01em]",
+          Component !== "h1" && Component !== "h2" && "font-medium",
+          Component === "h1" && "text-4xl",
+          Component === "h2" && "text-3xl",
           Component === "h3" && "text-xl",
           className
         )}
@@ -82,11 +84,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={clsx(
-          "inline-flex gap-2 items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-          variant === "primary" && "bg-black text-white hover:bg-gray-800",
+          "inline-flex gap-2 items-center justify-center rounded-[2px] text-[0.76rem] font-medium uppercase tracking-[0.18em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--florist-green)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          variant === "primary" && "bg-[var(--florist-green)] text-[var(--florist-porcelain)] hover:bg-[var(--florist-green-deep)]",
           variant === "secondary" &&
-            "bg-white text-black border border-gray-200 hover:bg-gray-50",
-          variant === "transparent" && "bg-transparent hover:bg-gray-100",
+            "bg-transparent text-[var(--florist-ink)] border border-[var(--florist-ink)] hover:bg-[var(--florist-ink)] hover:text-[var(--florist-porcelain)]",
+          variant === "transparent" && "bg-transparent hover:bg-[var(--florist-sand)]",
           size === "small" && "h-8 px-3 text-sm",
           size === "medium" && "h-10 px-4",
           size === "large" && "h-12 px-6 text-lg",
@@ -109,7 +111,7 @@ export const Container = forwardRef<HTMLDivElement, ContainerProps>(
     return (
       <div
         ref={ref}
-        className={clsx("bg-white rounded-lg p-4", className)}
+        className={clsx("bg-[var(--florist-porcelain)] border border-[var(--florist-border)] p-4", className)}
         {...props}
       >
         {children}
@@ -221,7 +223,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={clsx(
-            "flex h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex h-12 w-full rounded-[2px] border border-[var(--florist-border)] bg-[var(--florist-porcelain)] px-4 py-2 text-sm placeholder:text-[var(--florist-muted)] focus:outline-none focus:border-[var(--florist-green)] focus:ring-1 focus:ring-[var(--florist-green)] disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           {...props}
@@ -414,7 +416,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           type="checkbox"
           id={id}
           className={clsx(
-            "h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900",
+            "h-4 w-4 rounded-[2px] border-[var(--florist-border)] accent-[var(--florist-green)] focus:ring-[var(--florist-green)]",
             className
           )}
           {...props}

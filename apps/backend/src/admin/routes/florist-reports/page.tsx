@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { ChartBar } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -142,5 +143,5 @@ const FloristReports = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Florist reports" })
+export const config = defineRouteConfig({ label: "Florist reports", icon: ChartBar })
 export default FloristReports

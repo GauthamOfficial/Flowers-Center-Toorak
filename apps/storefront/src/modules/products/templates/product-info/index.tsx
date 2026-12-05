@@ -1,5 +1,4 @@
 import type { StoreProductWithFloristProfile } from "@lib/data/products"
-import { Heading, Text } from "@modules/common/components/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type ProductInfoProps = {
@@ -8,50 +7,48 @@ type ProductInfoProps = {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const profile = product.florist_product_profile
-  const details = [
-    { label: "Flowers", value: profile?.flower_types?.join(", ") },
-    { label: "Occasions", value: profile?.occasions?.join(", ") },
-    { label: "Colours", value: profile?.colours?.join(", ") },
-    { label: "Care instructions", value: profile?.care_instructions },
+  const chips = [...(profile?.occasions ?? []), ...(profile?.flower_types ?? []), ...(profile?.colours ?? [])]
+  const notes = [
+    { label: "Care", value: profile?.care_instructions },
     { label: "Seasonal substitutions", value: profile?.seasonal_substitution_notes },
   ].filter(({ value }) => Boolean(value))
 
   return (
-    <div id="product-info">
-      <div className="flex flex-col gap-y-4 lg:max-w-[500px] mx-auto">
+    <div id="product-info" className="flex flex-col gap-5">
+      <nav aria-label="Breadcrumb" className="text-xs uppercase tracking-[0.18em] text-[var(--florist-muted)]">
+        <LocalizedClientLink href="/store" className="hover:text-[var(--florist-ink)]">Shop</LocalizedClientLink>
         {product.collection && (
-          <LocalizedClientLink
-            href={`/collections/${product.collection.handle}`}
-            className="text-medium text-ui-fg-muted hover:text-ui-fg-subtle"
-          >
-            {product.collection.title}
-          </LocalizedClientLink>
+          <>
+            <span className="mx-2" aria-hidden="true">/</span>
+            <LocalizedClientLink href={`/collections/${product.collection.handle}`} className="hover:text-[var(--florist-ink)]">
+              {product.collection.title}
+            </LocalizedClientLink>
+          </>
         )}
-        <Heading
-          level="h1"
-          className="text-3xl leading-10 text-ui-fg-base"
-          data-testid="product-title"
-        >
-          {product.title}
-        </Heading>
-
-        <Text
-          className="text-medium text-ui-fg-subtle whitespace-pre-line"
-          data-testid="product-description"
-        >
+      </nav>
+      <h1 className="font-serif text-[clamp(2.4rem,3.6vw,3.4rem)] font-normal leading-[1.02] tracking-[-0.015em]" data-testid="product-title">
+        {product.title}
+      </h1>
+      {product.description && (
+        <p className="florist-intro whitespace-pre-line" data-testid="product-description">
           {product.description}
-        </Text>
-        {details.length > 0 && (
-          <dl className="grid gap-3 text-small-regular">
-            {details.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="font-medium">{label}</dt>
-                <dd className="text-ui-fg-subtle whitespace-pre-line">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
+        </p>
+      )}
+      {chips.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Occasions, flowers and colours">
+          {chips.map((chip) => <li key={chip} className="florist-chip">{chip}</li>)}
+        </ul>
+      )}
+      {notes.length > 0 && (
+        <dl className="grid gap-4 border-t border-[var(--florist-border)] pt-5 text-sm">
+          {notes.map(({ label, value }) => (
+            <div key={label}>
+              <dt className="florist-footer-heading !text-[var(--florist-muted)]">{label}</dt>
+              <dd className="mt-2 whitespace-pre-line font-light leading-relaxed">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   )
 }

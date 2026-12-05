@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { ChartPie } from "@medusajs/icons"
 import { Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -84,5 +85,5 @@ const FloristOperations = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Florist operations" })
+export const config = defineRouteConfig({ label: "Florist operations", icon: ChartPie })
 export default FloristOperations

@@ -1,9 +1,6 @@
 "use client"
 
-import Back from "@modules/common/icons/back"
-import FastDelivery from "@modules/common/icons/fast-delivery"
-import Refresh from "@modules/common/icons/refresh"
-
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Accordion from "./accordion"
 import { HttpTypes } from "@medusajs/types"
 
@@ -11,109 +8,51 @@ type ProductTabsProps = {
   product: HttpTypes.StoreProduct
 }
 
-const ProductTabs = ({ product }: ProductTabsProps) => {
+const Paragraphs = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex flex-col gap-3 pb-6 pt-2 text-sm font-light leading-relaxed text-[var(--florist-muted)]">{children}</div>
+)
+
+/** Florist information that applies to every product. Store policies live on their own pages. */
+const ProductTabs = (_props: ProductTabsProps) => {
   const tabs = [
     {
-      label: "Product Information",
-      component: <ProductInfoTab product={product} />,
+      label: "Delivery and pickup",
+      content: (
+        <Paragraphs>
+          <p>Choose a delivery or pickup date and time at checkout. Available days, delivery areas and fees are shown for your address before you pay.</p>
+          <p><LocalizedClientLink href="/shipping" className="underline underline-offset-4">Delivery information</LocalizedClientLink></p>
+        </Paragraphs>
+      ),
     },
     {
-      label: "Shipping & Returns",
-      component: <ShippingInfoTab />,
+      label: "Caring for your flowers",
+      content: (
+        <Paragraphs>
+          <p>Trim stems on an angle and place them in clean, cool water as soon as they arrive. Keep them away from direct sun, heaters and ripening fruit.</p>
+          <p>Refresh the water every second day and remove fading stems to keep the arrangement at its best.</p>
+        </Paragraphs>
+      ),
+    },
+    {
+      label: "Returns and refunds",
+      content: (
+        <Paragraphs>
+          <p>Fresh flowers are perishable. If anything is not right with your order, contact us on the day it arrives so we can help.</p>
+          <p><LocalizedClientLink href="/returns" className="underline underline-offset-4">Returns and refunds policy</LocalizedClientLink></p>
+        </Paragraphs>
+      ),
     },
   ]
 
   return (
     <div className="w-full">
       <Accordion type="multiple">
-        {tabs.map((tab, i) => (
-          <Accordion.Item
-            key={i}
-            title={tab.label}
-            headingSize="medium"
-            value={tab.label}
-          >
-            {tab.component}
+        {tabs.map((tab) => (
+          <Accordion.Item key={tab.label} title={tab.label} headingSize="medium" value={tab.label}>
+            {tab.content}
           </Accordion.Item>
         ))}
       </Accordion>
-    </div>
-  )
-}
-
-const ProductInfoTab = ({ product }: ProductTabsProps) => {
-  return (
-    <div className="text-small-regular py-8">
-      <div className="grid grid-cols-2 gap-x-8">
-        <div className="flex flex-col gap-y-4">
-          <div>
-            <span className="font-semibold">Material</span>
-            <p>{product.material ? product.material : "-"}</p>
-          </div>
-          <div>
-            <span className="font-semibold">Country of origin</span>
-            <p>{product.origin_country ? product.origin_country : "-"}</p>
-          </div>
-          <div>
-            <span className="font-semibold">Type</span>
-            <p>{product.type ? product.type.value : "-"}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-y-4">
-          <div>
-            <span className="font-semibold">Weight</span>
-            <p>{product.weight ? `${product.weight} g` : "-"}</p>
-          </div>
-          <div>
-            <span className="font-semibold">Dimensions</span>
-            <p>
-              {product.length && product.width && product.height
-                ? `${product.length}L x ${product.width}W x ${product.height}H`
-                : "-"}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const ShippingInfoTab = () => {
-  return (
-    <div className="text-small-regular py-8">
-      <div className="grid grid-cols-1 gap-y-8">
-        <div className="flex items-start gap-x-2">
-          <FastDelivery />
-          <div>
-            <span className="font-semibold">Fast delivery</span>
-            <p className="max-w-sm">
-              Your package will arrive in 3-5 business days at your pick up
-              location or in the comfort of your home.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-start gap-x-2">
-          <Refresh />
-          <div>
-            <span className="font-semibold">Simple exchanges</span>
-            <p className="max-w-sm">
-              Is the fit not quite right? No worries - we&apos;ll exchange your
-              product for a new one.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-start gap-x-2">
-          <Back />
-          <div>
-            <span className="font-semibold">Easy returns</span>
-            <p className="max-w-sm">
-              Just return your product and we&apos;ll refund your money. No
-              questions asked – we&apos;ll do our best to make sure your return
-              is hassle-free.
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

@@ -1,39 +1,40 @@
 import { HttpTypes } from "@medusajs/types"
-import { Container } from "@modules/common/components/ui"
+import { BotanicalPlaceholder } from "@modules/products/components/thumbnail"
 import Image from "next/image"
 
 type ImageGalleryProps = {
   images: HttpTypes.StoreProductImage[]
+  title?: string
 }
 
-const ImageGallery = ({ images }: ImageGalleryProps) => {
-  return (
-    <div className="flex items-start relative">
-      <div className="flex flex-col flex-1 small:mx-16 gap-y-4">
-        {images.map((image, index) => {
-          return (
-            <Container
-              key={image.id}
-              className="relative aspect-[29/34] w-full overflow-hidden bg-ui-bg-subtle"
-              id={image.id}
-            >
-              {!!image.url && (
-                <Image
-                  src={image.url}
-                  priority={index <= 2 ? true : false}
-                  className="absolute inset-0 rounded-rounded"
-                  alt={`Product image ${index + 1}`}
-                  fill
-                  sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
-                  style={{
-                    objectFit: "cover",
-                  }}
-                />
-              )}
-            </Container>
-          )
-        })}
+/** First image full width, the rest in pairs. A drawn placeholder until photos are added. */
+const ImageGallery = ({ images, title = "Product" }: ImageGalleryProps) => {
+  const shown = images.filter((image) => Boolean(image.url))
+  if (!shown.length) {
+    return (
+      <div className="florist-card-media" data-testid="product-gallery-empty">
+        <BotanicalPlaceholder />
       </div>
+    )
+  }
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {shown.map((image, index) => (
+        <div
+          key={image.id}
+          id={image.id}
+          className={index === 0 ? "florist-card-media col-span-2" : "florist-card-media"}
+        >
+          <Image
+            src={image.url}
+            priority={index === 0}
+            className="absolute inset-0 object-cover"
+            alt={index === 0 ? title : `${title}, view ${index + 1}`}
+            fill
+            sizes={index === 0 ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 29vw, 50vw"}
+          />
+        </div>
+      ))}
     </div>
   )
 }

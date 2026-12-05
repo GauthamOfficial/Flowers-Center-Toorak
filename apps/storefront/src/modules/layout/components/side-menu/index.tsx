@@ -1,160 +1,168 @@
 "use client"
 
-import { Popover, PopoverPanel, Transition } from "@headlessui/react"
+import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@headlessui/react"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { STORE_NAME } from "@lib/store-name"
+import { Locale } from "@lib/data/locales"
 import { ArrowRightMini, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Text, clx } from "@modules/common/components/ui"
-import { Fragment } from "react"
+import { clx } from "@modules/common/components/ui"
+import { Fragment, useState } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
-import { Locale } from "@lib/data/locales"
 
-
-const SideMenuItems = {
-  Home: "/",
-  Store: "/store",
-  Account: "/account",
-  Cart: "/cart",
-}
+type MenuLink = { label: string; path: string }
 
 type SideMenuProps = {
   regions: HttpTypes.StoreRegion[] | null
   locales: Locale[] | null
   currentLocale: string | null
+  /** Top-level shop categories, shown under "Shop". */
+  categories?: MenuLink[]
   /** Extra menu links managed in Admin site settings. */
-  links?: { label: string; path: string }[]
+  links?: MenuLink[]
 }
 
-const SideMenu = ({ regions, locales, currentLocale, links = [] }: SideMenuProps) => {
+const ease = "ease-[cubic-bezier(.22,.61,.36,1)]"
+
+/** Mobile navigation: a drawer that slides in from the left over a dimmed page. */
+const SideMenu = ({ regions, locales, currentLocale, categories = [], links = [] }: SideMenuProps) => {
+  const [open, setOpen] = useState(false)
   const countryToggleState = useToggleState()
   const languageToggleState = useToggleState()
+  const close = () => setOpen(false)
+
+  const primary: MenuLink[] = [
+    { label: "Home", path: "/" },
+    { label: "Shop all", path: "/store" },
+    ...links,
+  ]
 
   return (
-    <div className="h-full">
-      <div className="flex items-center h-full">
-        <Popover className="h-full flex">
-          {({ open, close }) => (
-            <>
-              <div className="relative flex h-full">
-                <Popover.Button
-                  data-testid="nav-menu-button"
-                  className="relative h-full flex items-center transition-all ease-out duration-200 focus:outline-none hover:text-ui-fg-base"
-                >
-                  Menu
-                </Popover.Button>
-              </div>
+    <div className="flex h-full items-center">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="florist-nav-link flex h-full items-center gap-2.5"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-testid="nav-menu-button"
+      >
+        <span aria-hidden="true" className="flex w-5 flex-col gap-[5px]">
+          <span className="h-px w-full bg-current" />
+          <span className="h-px w-3/4 bg-current" />
+        </span>
+        Menu
+      </button>
 
-              {open && (
-                <div
-                  className="fixed inset-0 z-[50] bg-black/0 pointer-events-auto"
-                  onClick={close}
-                  data-testid="side-menu-backdrop"
-                />
-              )}
+      <Transition show={open} as={Fragment}>
+        <Dialog onClose={close} className="relative z-[80]">
+          <TransitionChild
+            as={Fragment}
+            enter={`transition-opacity duration-500 ${ease}`}
+            enterFrom="opacity-0"
+            enterTo="opacity-100"
+            leave={`transition-opacity duration-300 ${ease}`}
+            leaveFrom="opacity-100"
+            leaveTo="opacity-0"
+          >
+            <div className="fixed inset-0 bg-[rgba(31,31,28,.45)] backdrop-blur-[2px]" aria-hidden="true" data-testid="side-menu-backdrop" />
+          </TransitionChild>
 
-              <Transition
-                show={open}
-                as={Fragment}
-                enter="transition ease-out duration-150"
-                enterFrom="opacity-0"
-                enterTo="opacity-100 backdrop-blur-2xl"
-                leave="transition ease-in duration-150"
-                leaveFrom="opacity-100 backdrop-blur-2xl"
-                leaveTo="opacity-0"
+          <div className="fixed inset-y-0 left-0 flex w-full max-w-[22rem] pr-10">
+            <TransitionChild
+              as={Fragment}
+              enter={`transform transition duration-500 ${ease}`}
+              enterFrom="-translate-x-full"
+              enterTo="translate-x-0"
+              leave={`transform transition duration-300 ${ease}`}
+              leaveFrom="translate-x-0"
+              leaveTo="-translate-x-full"
+            >
+              <DialogPanel
+                className="flex h-full w-full flex-col overflow-y-auto bg-[var(--florist-porcelain)] shadow-[24px_0_60px_-30px_rgba(31,31,28,.45)]"
+                data-testid="nav-menu-popup"
               >
-                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/3 2xl:w-1/4 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-ui-fg-on-color m-2 backdrop-blur-2xl">
-                  <div
-                    data-testid="nav-menu-popup"
-                    className="flex flex-col h-full bg-[rgba(3,7,18,0.5)] rounded-rounded justify-between p-6"
+                <div className="flex items-center justify-between border-b border-[var(--florist-border)] px-6 py-5">
+                  <DialogTitle className="florist-brand !text-left !text-[1.35rem]">{STORE_NAME}</DialogTitle>
+                  <button
+                    type="button"
+                    onClick={close}
+                    aria-label="Close menu"
+                    className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--florist-sand)]"
+                    data-testid="close-menu-button"
                   >
-                    <div className="flex justify-end" id="xmark">
-                      <button
-                        data-testid="close-menu-button"
-                        onClick={close}
-                        aria-label="Close menu"
-                      >
-                        <XMark />
-                      </button>
-                    </div>
-                    <ul className="flex flex-col gap-6 items-start justify-start">
-                      {Object.entries(SideMenuItems).map(([name, href]) => {
-                        return (
-                          <li key={name}>
-                            <LocalizedClientLink
-                              href={href}
-                              className="text-3xl leading-10 hover:text-ui-fg-disabled"
-                              onClick={close}
-                              data-testid={`${name.toLowerCase()}-link`}
-                            >
-                              {name}
+                    <XMark />
+                  </button>
+                </div>
+
+                <nav aria-label="Mobile navigation" className="flex-1 px-6 py-6">
+                  <ul className="flex flex-col">
+                    {primary.map((link) => (
+                      <li key={`${link.path}:${link.label}`} className="border-b border-[var(--florist-border)]">
+                        <LocalizedClientLink
+                          href={link.path}
+                          onClick={close}
+                          className="group flex items-center justify-between py-4 font-serif text-[1.65rem] leading-tight"
+                          data-testid={`${link.label.toLowerCase().replace(/\s+/g, "-")}-link`}
+                        >
+                          {link.label}
+                          <ArrowRightMini className="text-[var(--florist-muted)] transition-transform duration-300 group-hover:translate-x-1" />
+                        </LocalizedClientLink>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {categories.length > 0 && (
+                    <div className="mt-9">
+                      <p className="florist-eyebrow">Shop by category</p>
+                      <ul className="mt-4 flex flex-col gap-3">
+                        {categories.map((category) => (
+                          <li key={category.path}>
+                            <LocalizedClientLink href={category.path} onClick={close} className="text-[1.02rem] font-light">
+                              {category.label}
                             </LocalizedClientLink>
                           </li>
-                        )
-                      })}
-                      {links.map((link) => (
-                        <li key={`${link.path}:${link.label}`}>
-                          <LocalizedClientLink
-                            href={link.path}
-                            className="text-3xl leading-10 hover:text-ui-fg-disabled"
-                            onClick={close}
-                          >
-                            {link.label}
-                          </LocalizedClientLink>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex flex-col gap-y-6">
-                      {!!locales?.length && (
-                        <div
-                          className="flex justify-between"
-                          onMouseEnter={languageToggleState.open}
-                          onMouseLeave={languageToggleState.close}
-                        >
-                          <LanguageSelect
-                            toggleState={languageToggleState}
-                            locales={locales}
-                            currentLocale={currentLocale}
-                          />
-                          <ArrowRightMini
-                            className={clx(
-                              "transition-transform duration-150",
-                              languageToggleState.state ? "-rotate-90" : ""
-                            )}
-                          />
-                        </div>
-                      )}
-                      <div
-                        className="flex justify-between"
-                        onMouseEnter={countryToggleState.open}
-                        onMouseLeave={countryToggleState.close}
-                      >
-                        {regions && (
-                          <CountrySelect
-                            toggleState={countryToggleState}
-                            regions={regions}
-                          />
-                        )}
-                        <ArrowRightMini
-                          className={clx(
-                            "transition-transform duration-150",
-                            countryToggleState.state ? "-rotate-90" : ""
-                          )}
-                        />
-                      </div>
-                      <Text className="flex justify-between txt-compact-small">
-                        © {new Date().getFullYear()} {STORE_NAME}
-                      </Text>
+                        ))}
+                      </ul>
                     </div>
-                  </div>
-                </PopoverPanel>
-              </Transition>
-            </>
-          )}
-        </Popover>
-      </div>
+                  )}
+
+                  <ul className="mt-9 flex gap-6">
+                    <li>
+                      <LocalizedClientLink href="/account" onClick={close} className="florist-link" data-testid="account-link">
+                        Account
+                      </LocalizedClientLink>
+                    </li>
+                    <li>
+                      <LocalizedClientLink href="/cart" onClick={close} className="florist-link" data-testid="cart-link">
+                        Cart
+                      </LocalizedClientLink>
+                    </li>
+                  </ul>
+                </nav>
+
+                <div className="flex flex-col gap-4 border-t border-[var(--florist-border)] bg-[var(--florist-ivory)] px-6 py-6 text-sm">
+                  {!!locales?.length && (
+                    <div className="flex items-center justify-between" onMouseEnter={languageToggleState.open} onMouseLeave={languageToggleState.close}>
+                      <LanguageSelect toggleState={languageToggleState} locales={locales} currentLocale={currentLocale} />
+                      <ArrowRightMini className={clx("transition-transform duration-150", languageToggleState.state ? "-rotate-90" : "")} />
+                    </div>
+                  )}
+                  {regions && (
+                    <div className="flex items-center justify-between" onMouseEnter={countryToggleState.open} onMouseLeave={countryToggleState.close}>
+                      <CountrySelect toggleState={countryToggleState} regions={regions} />
+                      <ArrowRightMini className={clx("transition-transform duration-150", countryToggleState.state ? "-rotate-90" : "")} />
+                    </div>
+                  )}
+                  <p className="text-xs tracking-[0.08em] text-[var(--florist-muted)]">© {new Date().getFullYear()} {STORE_NAME}</p>
+                </div>
+              </DialogPanel>
+            </TransitionChild>
+          </div>
+        </Dialog>
+      </Transition>
     </div>
   )
 }

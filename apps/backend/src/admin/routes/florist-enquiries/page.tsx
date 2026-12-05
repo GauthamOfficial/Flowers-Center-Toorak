@@ -1,4 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { Envelope } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -55,5 +56,5 @@ const FloristEnquiries = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Service enquiries" })
+export const config = defineRouteConfig({ label: "Service enquiries", icon: Envelope })
 export default FloristEnquiries

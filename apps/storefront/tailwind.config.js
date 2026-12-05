@@ -58,8 +58,10 @@ module.exports = {
         "3xl": "2rem",
       },
       fontFamily: {
+        // Loaded with next/font in src/app/layout.tsx.
         sans: [
-          "Inter",
+          "var(--font-body)",
+          "Jost",
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",
@@ -68,6 +70,7 @@ module.exports = {
           "Ubuntu",
           "sans-serif",
         ],
+        serif: ["var(--font-display)", "Cormorant Garamond", "Georgia", "serif"],
       },
       keyframes: {
         ring: {
