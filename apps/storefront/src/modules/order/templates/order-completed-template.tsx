@@ -23,7 +23,7 @@ export default function OrderCompletedTemplate({
     <div className="py-6 min-h-[calc(100vh-64px)]">
       <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
         <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-white w-full py-10"
+          className="florist-panel flex h-full w-full max-w-4xl flex-col gap-4"
           data-testid="order-complete-container"
         >
           <Heading

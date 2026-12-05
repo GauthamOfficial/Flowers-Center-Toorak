@@ -25,7 +25,7 @@ export default async function Checkout({
   const { shipping_option, step } = await searchParams
 
   return (
-    <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container gap-x-40 py-12">
+    <div className="content-container grid grid-cols-1 gap-8 py-10 small:grid-cols-[1fr_400px] small:gap-10 small:py-14">
       <PaymentWrapper cart={cart}>
         <CheckoutForm cart={cart} customer={customer} selectedOption={shipping_option} step={step} />
       </PaymentWrapper>

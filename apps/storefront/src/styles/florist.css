@@ -325,6 +325,18 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
   color: var(--florist-ink);
 }
 
+/* Panels: cart, checkout, account and order surfaces */
+.florist-panel {
+  background: var(--florist-porcelain);
+  border: 1px solid var(--florist-border);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+.florist-panel-soft {
+  background: var(--florist-blush);
+  border: 1px solid #ead8d2;
+  padding: clamp(1.1rem, 2.5vw, 1.75rem) clamp(1.25rem, 3vw, 2.25rem);
+}
+
 /* Chips and detail lists */
 .florist-chip {
   display: inline-flex;
